@@ -1,0 +1,47 @@
+"""Gera os PDFs a partir dos HTMLs do AO3 que estão em assets/<id>/.
+
+Uso (terminal do VS Code, na pasta do projeto):
+    python gerar_pdfs.py            gera só os PDFs que faltam ou que estão desatualizados
+                                    (HTML mais recente que o PDF)
+    python gerar_pdfs.py --todas    refaz todos
+    python gerar_pdfs.py bones      só a(s) fic(s) indicada(s) pelo id
+
+Precisa do Google Chrome ou Edge instalado. No fim mostra o resumo e atualiza a coluna `pdf`
+do catalogo.xlsx (se o openpyxl estiver instalado; fecha o Excel antes).
+"""
+import glob,os,pathlib,shutil,subprocess,sys,time
+RAIZ=os.path.dirname(os.path.abspath(__file__)); os.chdir(RAIZ)
+cands=[os.environ.get('CHROME')]+[shutil.which(x) for x in ('chrome','google-chrome','chromium','msedge')]+[
+ r'C:\Program Files\Google\Chrome\Application\chrome.exe',r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+ r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+ '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+chrome=next((c for c in cands if c and os.path.exists(c)),None)
+if not chrome: sys.exit('Não encontrei o Chrome/Edge. Abre o HTML no navegador e usa Ctrl+P > Salvar como PDF.')
+todas='--todas' in sys.argv; so=[a for a in sys.argv[1:] if not a.startswith('--')]
+novos=[];iguais=[];falhas=[]
+htmls=[f for f in sorted(glob.glob('assets/*/*.html')) if not so or os.path.basename(os.path.dirname(f)) in so]
+if not htmls: sys.exit('Não encontrei nenhum HTML em assets/<id>/.')
+print(f'A verificar {len(htmls)} fic(s)…\n')
+for f in htmls:
+    d=os.path.dirname(f); i=os.path.basename(d); out=f'{d}/pdf/{i}.pdf'
+    if os.path.exists(out) and not todas and os.path.getmtime(out)>=os.path.getmtime(f):
+        iguais.append(i); print(f'  = {i}: já tem PDF atualizado (ignorado)'); continue
+    os.makedirs(f'{d}/pdf',exist_ok=True); antes=os.path.getmtime(out) if os.path.exists(out) else 0
+    print(f'  … {i}: a gerar o PDF (pode demorar)',flush=True)
+    try: subprocess.run([chrome,'--headless','--disable-gpu','--no-pdf-header-footer','--virtual-time-budget=20000',f'--print-to-pdf={os.path.abspath(out)}',pathlib.Path(os.path.abspath(f)).as_uri()],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=600)
+    except subprocess.TimeoutExpired: pass
+    if os.path.exists(out) and os.path.getmtime(out)>antes and os.path.getsize(out)>1000:
+        novos.append(i); print(f'  ✓ {i}: PDF gerado ({os.path.getsize(out)//1024} KB) → {out}')
+    else: falhas.append(i); print(f'  ✗ {i}: não consegui gerar o PDF')
+print(f'\nResumo: {len(novos)} gerado(s), {len(iguais)} já atualizado(s), {len(falhas)} com erro.')
+if falhas: print('Falharam:',', '.join(falhas),'(tenta abrir o HTML no Chrome e usar Ctrl+P)')
+try:
+    from openpyxl import load_workbook
+    wb=load_workbook('catalogo.xlsx'); ws=wb['Fics']; h=[c.value for c in ws[1]]; ix={k:n for n,k in enumerate(h)}; n=0
+    for r in ws.iter_rows(min_row=2):
+        i=r[ix['id']].value
+        if i and os.path.exists(f'assets/{i}/pdf/{i}.pdf') and r[ix['pdf']].value!=f'assets/{i}/pdf/{i}.pdf': r[ix['pdf']].value=f'assets/{i}/pdf/{i}.pdf'; n+=1
+    if n: wb.save('catalogo.xlsx')
+    print(f'Coluna pdf do Excel: {n} linha(s) atualizada(s).')
+except ImportError: print('(openpyxl não instalado: confere a coluna pdf à mão, ou corre atualizar_assets.py)')
+except PermissionError: print('(fecha o catalogo.xlsx no Excel e corre atualizar_assets.py para ligar os PDFs)')
