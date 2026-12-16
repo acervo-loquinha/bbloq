@@ -191,8 +191,10 @@ function grupos(){
  lig("cp",v=>plat=v);lig("cs",v=>ship=v);lig("ct",v=>trope=v);lig("cx",v=>letra=v);
  $("#dl").innerHTML=ships().map(x=>`<option value="${esc(x)}">`).join("")}
 
-const bloco=o=>o.oneshot?ORDEM[0]:/^conclu/i.test(o.status||"")?ORDEM[1]:(o.leituras||0)>0?ORDEM[2]:ORDEM[3];
-function blocos(l){const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
+const TOP_LIDAS=10; /* quantas fics entram no bloco "Mais lidas no AO3" */
+let topLidas=new Set();
+const bloco=o=>o.oneshot?ORDEM[0]:/^conclu/i.test(o.status||"")?ORDEM[1]:topLidas.has(o.id)?ORDEM[2]:ORDEM[3];
+function blocos(l){topLidas=new Set(OBRAS.filter(o=>!o.oneshot&&!/^conclu/i.test(o.status||"")&&(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
 function lista(){
  const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
   [o.titulo,o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ").toLowerCase().includes(busca));

@@ -17,6 +17,17 @@ try:
     import lxml; PARSER='lxml'
 except ImportError: PARSER='html.parser'
 RAIZ=os.path.dirname(os.path.abspath(__file__)); os.chdir(RAIZ)
+def validacoes(ws,h):
+    """Refaz as listas suspensas (ship, fandom, classificação, status, mostrar, oneshot) com opções dentro da própria célula,
+    que funcionam no Excel, Google Sheets e LibreOffice. Podes escrever outro valor se quiseres (a lista é só sugestão)."""
+    from openpyxl.worksheet.datavalidation import DataValidation
+    from openpyxl.utils import get_column_letter as L
+    ws.data_validations.dataValidation=[]
+    listas={'mostrar':'sim,não','ship':'Loquinha (Lorena e Juquinha),Medveguillen,Juminha (Juma e Juquinha),Outro','fandom':'Loquinha,Medveguillen,Pantanal,Outro',
+            'classif':'Livre,+16,+18,Gatilho emocional','status':'Concluída,Em andamento','oneshot':'sim,não'}
+    for nome,ops in listas.items():
+        if nome in h:
+            dv=DataValidation(type='list',formula1='"'+ops+'"',allow_blank=True,showErrorMessage=False); ws.add_data_validation(dv); c=L(h.index(nome)+1); dv.add(f'{c}2:{c}1000')
 CSS='''body{font-family:Georgia,serif;line-height:1.55;margin:0 4%}h1{font-size:1.4em;margin:1.2em 0 .8em}h2{font-size:1.15em}
 p{margin:0 0 .9em;text-align:justify}img{max-width:100%;height:auto}.nota{background:#fff1a6;color:#3a1a2e;border:1px solid #c9a800;border-radius:4px;padding:.6em .9em;margin:1em 0;font-size:.92em}
 .nota b{display:block;font:bold .7em sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.4em}.nota p{text-align:left}.info p{text-align:left}.capa{text-align:center}'''
@@ -130,5 +141,5 @@ if __name__=='__main__':
     if wb:
         for i,(r,_) in cat.items():
             if i not in [os.path.basename(os.path.dirname(f)) for f in htmls] and os.path.exists(f'assets/{i}/epub/{i}.epub'): r[ix['epub']].value=f'assets/{i}/epub/{i}.epub'
-        wb.save('catalogo.xlsx')
+        validacoes(ws,[c.value for c in ws[1]]); wb.save('catalogo.xlsx')
     print(f'\nResumo: {len(novos)} gerado(s), {len(iguais)} já atualizado(s), {len(falhas)} com erro.')
