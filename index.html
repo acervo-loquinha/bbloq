@@ -243,7 +243,7 @@ $("#cp").onclick=async()=>{const t=$("#cod");try{await navigator.clipboard.write
 // ----- leitor dentro do site -----
 let AGE=false;const idade=v=>{if(v)AGE=true;try{if(v)sessionStorage.setItem("i","1");return AGE||sessionStorage.getItem("i")==="1"}catch(e){return AGE}};
 function rota(){
- const h=location.hash.slice(1),r0=h.startsWith("ler-")?h.slice(4):"",o0=OBRAS.filter(x=>r0===x.id||(r0.startsWith(x.id+"-")&&/^\d+$/.test(r0.slice(x.id.length+1)))).sort((x,y)=>y.id.length-x.id.length)[0],m=o0?[0,o0.id,r0===o0.id?"":r0.slice(o0.id.length+1)]:(r0?[0,r0,""]:null);
+ const h=(()=>{try{return decodeURIComponent(location.hash.slice(1)).normalize("NFC")}catch(e){return location.hash.slice(1)}})(),r0=h.startsWith("ler-")?h.slice(4):"",o0=OBRAS.filter(x=>r0===x.id.normalize("NFC")||(r0.startsWith(x.id.normalize("NFC")+"-")&&/^\d+$/.test(r0.slice(x.id.normalize("NFC").length+1)))).sort((x,y)=>y.id.length-x.id.length)[0],m=o0?[0,o0.id,r0===o0.id?"":r0.slice(o0.id.length+1)]:(r0?[0,r0,""]:null);
  if(!m){$("#home").hidden=false;$("#leitor").hidden=true;return}
  ler(m[1],+(m[2]||1))}
 function ao3(d){
