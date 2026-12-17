@@ -63,6 +63,7 @@ option{background:var(--card);color:var(--ink)}
 .card h3{margin:2px 0 0;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.3rem;line-height:1.15;letter-spacing:-.01em}
 .aut{margin:0;color:var(--mut);font-size:.9rem}
 .casal{margin:0;color:var(--teal);font-family:Newsreader,Georgia,serif;font-style:italic;font-weight:600}
+.sinw{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.sinw .sin{flex:0 0 auto}.vm{background:none!important;border:0!important;box-shadow:none!important;transform:none!important;padding:2px 0!important;min-height:0;color:var(--teal);font:700 .85rem Inter,sans-serif;text-decoration:underline;cursor:pointer}
 .sin{margin:4px 0;font-family:Newsreader,Georgia,serif;font-size:1rem;flex:1}
 .trp{display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--mut)}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -193,6 +194,12 @@ function grupos(){
 
 const TOP_LIDAS=10; /* quantas fics entram no bloco "Mais lidas no AO3" */
 let topLidas=new Set();
+const LIM_SIN=140; /* caracteres da sinopse visíveis no cartão; o resto fica atrás de "Ver mais" */
+function sinopse(t){t=String(t||"").trim();if(t.length<=LIM_SIN)return `<p class="sin">${esc(t)}</p>`;
+ let c=t.slice(0,LIM_SIN);const i=c.lastIndexOf(" ");if(i>LIM_SIN*.6)c=c.slice(0,i);c=c.replace(/[\s,;:.\-–—]+$/,"");
+ return `<div class="sinw"><p class="sin"><span class="s-c">${esc(c)}…</span><span class="s-f" hidden>${esc(t)}</span></p><button type="button" class="vm" aria-expanded="false">Ver mais</button></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest(".vm");if(!b)return;const w=b.closest(".sinw"),aberto=b.getAttribute("aria-expanded")==="true";
+ w.querySelector(".s-c").hidden=!aberto;w.querySelector(".s-f").hidden=aberto;b.setAttribute("aria-expanded",String(!aberto));b.textContent=aberto?"Ver mais":"Ver menos"});
 const bloco=o=>o.oneshot?ORDEM[0]:/^conclu/i.test(o.status||"")?ORDEM[1]:topLidas.has(o.id)?ORDEM[2]:ORDEM[3];
 function blocos(l){topLidas=new Set(OBRAS.filter(o=>!o.oneshot&&!/^conclu/i.test(o.status||"")&&(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
 function lista(){
@@ -209,7 +216,7 @@ function lista(){
   return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span></div>
   <div class="corpo"><div class="bdg">${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}</div>
   <h3>${esc(o.titulo)}</h3>${o.autor?`<p class="aut">por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
-  <p class="sin">${esc(o.sinopse||"")}</p>${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
+  ${sinopse(o.sinopse)}${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
   <div class="acoes">${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
  $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map(cartao).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
  document.querySelectorAll(".capa img").forEach(i=>i.addEventListener("error",()=>{const m=i.src.match(/capa\.(jpg|png|webp|svg|gif|avif|jpeg)$/);const nx=m&&{jpg:"png",png:"webp",webp:"svg",svg:"gif",gif:"avif",avif:"jpeg"}[m[1]];if(nx)i.src=i.src.replace(/capa\.\w+$/,"capa."+nx);else i.remove()}));
