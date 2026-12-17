@@ -96,6 +96,10 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 #pc{color:var(--mut);font-weight:600;font-size:.9rem;min-width:2.6rem;text-align:right}
 @media print{.topo,.barra,.nav,footer{display:none}body{background:#fff;color:#000}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.capa .amo,.capa .amo:hover,.capa .amo:active,.capa .amo[aria-pressed="true"]{position:absolute;top:6px;right:6px;z-index:1;width:44px;height:44px;padding:0;justify-content:center;background:none;border:0;box-shadow:none;color:#a30262;font:400 2rem/1 system-ui,sans-serif;text-shadow:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
+.capa .amo:hover{transform:scale(1.15)}.capa .amo:active{transform:scale(.92)}
+:root[data-theme="dark"] .capa .amo{color:#ff5ccf;filter:drop-shadow(0 0 2px #0a0618) drop-shadow(0 0 3px #0a0618)}
+.capa .amo .co{font-size:1em}.capa .amo .nv{display:none}
 </style>
 </head>
 <body>
@@ -205,8 +209,8 @@ async function rpc(fn,corpo){const h={"Content-Type":"application/json",apikey:S
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),7000);
  try{const r=await fetch(SUPABASE.url.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(corpo||{}),signal:ac.signal});if(!r.ok)throw new Error(await r.text());const x=await r.text();return x?JSON.parse(x):null}finally{clearTimeout(t)}}
 async function carregarVotos(){if(!VOTOS_ON())return;try{const [tot,meus]=await Promise.all([rpc("votos_por_fic"),rpc("meus_votos",{p_voter:VOTER})]);VOTOS={};(tot||[]).forEach(x=>VOTOS[x.fic_id]=Number(x.total));MEUS=new Set((meus||[]).map(x=>x.fic_id));st.set("meus-votos",[...MEUS])}catch(e){console.warn("Votos indisponíveis:",e.message)}}
-const amo=id=>VOTOS_ON()?`<button type="button" class="amo" data-id="${esc(id)}" aria-pressed="${MEUS.has(id)}" aria-label="Votar nesta fic como queridinha" title="Votar como queridinha"><span class="co">${MEUS.has(id)?"♥":"♡"}</span><span class="nv">${VOTOS[id]||0}</span></button>`:"";
-function pintar(id){document.querySelectorAll(`.amo[data-id="${CSS.escape(id)}"]`).forEach(b=>{b.setAttribute("aria-pressed",MEUS.has(id));b.querySelector(".co").textContent=MEUS.has(id)?"♥":"♡";b.querySelector(".nv").textContent=VOTOS[id]||0})}
+const amo=id=>VOTOS_ON()?`<button type="button" class="amo" data-id="${esc(id)}" aria-pressed="${MEUS.has(id)}" aria-label="Votar nesta fic como queridinha" title="Votar como queridinha"><span class="co">${MEUS.has(id)?"♥\uFE0E":"♡\uFE0E"}</span><span class="nv">${VOTOS[id]||0}</span></button>`:"";
+function pintar(id){document.querySelectorAll(`.amo[data-id="${CSS.escape(id)}"]`).forEach(b=>{b.setAttribute("aria-pressed",MEUS.has(id));b.querySelector(".co").textContent=MEUS.has(id)?"♥\uFE0E":"♡\uFE0E";b.querySelector(".nv").textContent=VOTOS[id]||0})}
 document.addEventListener("click",async e=>{const b=e.target.closest(".amo");if(!b||b.dataset.ocupado)return;const id=b.dataset.id,tem=MEUS.has(id);
  b.dataset.ocupado=1;tem?MEUS.delete(id):MEUS.add(id);VOTOS[id]=Math.max(0,(VOTOS[id]||0)+(tem?-1:1));pintar(id);
  try{await rpc(tem?"desvotar":"votar",{p_fic:id,p_voter:VOTER});st.set("meus-votos",[...MEUS])}
@@ -238,11 +242,11 @@ function lista(){
   if(o.pdf)bt.push(`<a class="btn" href="${esc(o.pdf)}" download>Baixar PDF</a>`);
   if(o.epub)bt.push(`<a class="btn" href="${esc(o.epub)}" download>Baixar EPUB</a>`);
   const cc=o.classif==="+18"?"a18":o.classif==="Gatilho emocional"?"gat":"";
-  return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span></div>
+  return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span>${amo(o.id)}</div>
   <div class="corpo"><div class="bdg">${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}</div>
   <h3>${esc(o.titulo)}</h3>${o.autor?`<p class="aut">por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
   ${sinopse(o.sinopse)}${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
-  <div class="acoes">${amo(o.id)}${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
+  <div class="acoes">${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
  $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco${b.q?" querido":""}">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map(cartao).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
  document.querySelectorAll(".capa img").forEach(i=>i.addEventListener("error",()=>{const m=i.src.match(/capa\.(jpg|png|webp|svg|gif|avif|jpeg)$/);const nx=m&&{jpg:"png",png:"webp",webp:"svg",svg:"gif",gif:"avif",avif:"jpeg"}[m[1]];if(nx)i.src=i.src.replace(/capa\.\w+$/,"capa."+nx);else i.remove()}));
  document.querySelectorAll(".rm").forEach(b=>b.onclick=()=>{const i=b.dataset.id;OBRAS.splice(OBRAS.findIndex(o=>o.id===i),1);EXTRA=EXTRA.filter(o=>o.id!==i);st.set("acervo-extras",EXTRA);grupos();lista()})}
