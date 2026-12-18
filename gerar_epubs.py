@@ -127,6 +127,10 @@ if __name__=='__main__':
     except PermissionError: sys.exit('Fecha o catalogo.xlsx no Excel e tenta outra vez.')
     novos=[];iguais=[];falhas=[]
     htmls=[f for f in sorted(glob.glob('assets/*/*.html')) if not so or os.path.basename(os.path.dirname(f)) in so]
+    if cat:
+        ign=sorted({os.path.basename(os.path.dirname(f)) for f in htmls if os.path.basename(os.path.dirname(f)) not in cat and not os.path.basename(os.path.dirname(f)).startswith('_')})
+        htmls=[f for f in htmls if os.path.basename(os.path.dirname(f)) in cat]
+        if ign: print('Pastas ignoradas (não têm linha no catalogo.xlsx):',', '.join(ign),'\n  → para arrumar: python atualizar_assets.py --limpar\n')
     print(f'A verificar {len(htmls)} fic(s)…\n')
     for f in htmls:
         i=os.path.basename(os.path.dirname(f)); out=f'assets/{i}/epub/{i}.epub'

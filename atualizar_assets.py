@@ -6,6 +6,8 @@ Uso (terminal do VS Code, na pasta do projeto):
     python atualizar_assets.py --normalizar-ids também troca ids com acento/maiúscula/espaço (ex.: "sob-proteção" → "sob-protecao"),
                                                 renomeando a pasta e os caminhos no Excel
     python atualizar_assets.py --forcar         volta a preencher capa/pdf/epub/html mesmo que já tenham um caminho
+    python atualizar_assets.py --limpar         move para assets/_arquivo_antigo as pastas que já não têm linha no Excel
+                                                (por exemplo, as pastas antigas com acento depois de normalizar os ids). Não apaga nada.
 
 O que faz, para cada linha da folha Fics:
   - cria assets/<id>/ com as pastas capa/, pdf/, capitulos/ e epub/ que ainda não existem
@@ -25,7 +27,7 @@ except ImportError: sys.exit('Falta o openpyxl: corre  pip install openpyxl')
 RAIZ=os.path.dirname(os.path.abspath(__file__)); os.chdir(RAIZ)
 IMG=('.jpg','.jpeg','.jfif','.png','.webp','.svg','.gif','.avif','.bmp')
 PALETA=['#d52d00','#ef7627','#d162a4','#b55690','#a30262','#7c4dff','#2f8fd0','#00a6b8','#e0457b','#5b3fd0']
-XL='catalogo.xlsx'; FORCAR='--forcar' in sys.argv; NORM='--normalizar-ids' in sys.argv
+XL='catalogo.xlsx'; FORCAR='--forcar' in sys.argv; NORM='--normalizar-ids' in sys.argv; LIMPAR='--limpar' in sys.argv
 try: shutil.copy(XL,'catalogo.bak.xlsx')
 except PermissionError: sys.exit('Fecha o catalogo.xlsx no Excel e tenta outra vez.')
 wb=load_workbook(XL); ws=wb['Fics']; h=[c.value for c in ws[1]]
@@ -119,7 +121,12 @@ for r in rows:
         novo=p(d,'capitulos',f'cap{int(m.group(1)):02d}{e}')
         if f!=novo and not os.path.exists(novo): os.rename(f,novo); mudou.append(f'{i}: {b} → {os.path.basename(novo)}')
 for d in sorted(os.listdir('assets')):
-    if os.path.isdir(p('assets',d)) and d not in ids: avisos.append(f'pasta assets/{d} não tem linha no Excel (confere o id)')
+    if not os.path.isdir(p('assets',d)) or d in ids or d.startswith('_'): continue
+    if LIMPAR:
+        os.makedirs(p('assets','_arquivo_antigo'),exist_ok=True); dest=p('assets','_arquivo_antigo',d); k=2
+        while os.path.exists(dest): dest=p('assets','_arquivo_antigo',f'{d}-{k}'); k+=1
+        shutil.move(p('assets',d),dest); mudou.append(f'pasta assets/{d} (sem linha no Excel) movida para {dest}')
+    else: avisos.append(f'pasta assets/{d} não tem linha no Excel (confere o id; para arrumar corre com --limpar)')
 validacoes(ws,h)
 try: wb.save(XL)
 except PermissionError: sys.exit('Fecha o catalogo.xlsx no Excel e tenta outra vez.')

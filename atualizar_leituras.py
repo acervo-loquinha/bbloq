@@ -4,12 +4,15 @@
 Uso:   python atualizar_leituras.py            só as fics que ainda não têm número (retoma de onde parou)
        python atualizar_leituras.py --todas    refaz todas (para atualizar os números)
        python atualizar_leituras.py bones tss  só estes ids
+       python atualizar_leituras.py --listar   só mostra o que ia ler (e as linhas ignoradas), sem ir ao AO3
 Fecha o Excel antes. Há uma pausa entre pedidos para não sobrecarregar o AO3 (65 fics ≈ 10 minutos).
 Grava o Excel a cada 5 fics e ao carregar Ctrl+C, por isso não perdes o que já leu.
+O script lê as LINHAS do catalogo.xlsx (não as pastas). Ignora linhas com mostrar = não, e linhas antigas repetidas
+(por exemplo "sob-proteção" quando já existe "sob-protecao"), e lê cada fic do AO3 uma só vez.
 Se o AO3 bloquear o pedido (erro 403/429), espera uns minutos e corre outra vez, ou escreve o número à mão
 na coluna `leituras_ao3` (aparece em "Hits" na página da fic).
 """
-import os,re,sys,time,urllib.error,urllib.request
+import os,re,sys,time,unicodedata,urllib.error,urllib.request
 try: from openpyxl import load_workbook
 except ImportError: sys.exit('Falta o openpyxl: corre  pip install openpyxl')
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -44,18 +47,32 @@ def hits(wid):
             if e.code==429 and tentativa==1: espera=int(e.headers.get('Retry-After') or 60); print(f'    AO3 pediu para esperar {espera}s…'); time.sleep(espera); continue
             print(f'    erro HTTP {e.code}'); return None
         except Exception as e: print('    erro:',e); return None
-fila=[]
-for r in ws.iter_rows(min_row=2):
-    i=r[ix['id']].value; m=re.search(r'/works/(\d+)',str(r[ix['ao3']].value or ''))
-    if not i or not m or (so and i not in so): continue
+def slug(t): t=unicodedata.normalize('NFKD',str(t)).encode('ascii','ignore').decode().lower(); return re.sub(r'-+','-',re.sub(r'[^a-z0-9]+','-',t)).strip('-')
+linhas=[r for r in ws.iter_rows(min_row=2) if r[ix['id']].value]
+grupos={}
+for r in linhas: grupos.setdefault(slug(r[ix['id']].value),[]).append(r)
+fila=[];ignoradas=[];por_obra={}
+for r in linhas:
+    i=str(r[ix['id']].value).strip(); m=re.search(r'/works/(\d+)',str(r[ix['ao3']].value or ''))
+    if so and i not in so: continue
+    if str(r[ix['mostrar']].value or '').strip().lower() in ('não','nao') if 'mostrar' in ix else False: ignoradas.append((i,'mostrar = não')); continue
+    outros=[x for x in grupos[slug(i)] if x is not r]
+    if outros and re.search(r'[^a-z0-9-]',i): ignoradas.append((i,'linha antiga repetida (já existe a versão sem acento/maiúscula)')); continue
+    if not m: continue
     if r[ix['leituras_ao3']].value not in (None,'') and not todas and not so: continue
-    fila.append((r,i,m[1]))
+    if m[1] in por_obra: por_obra[m[1]].append(r); ignoradas.append((i,'mesma fic do AO3 que '+str(por_obra[m[1]][0][ix['id']].value)+' (lida uma vez só)')); continue
+    por_obra[m[1]]=[r]; fila.append((r,i,m[1]))
+for i,mot in ignoradas: print('  – ignorada:',i,'→',mot)
 print(f'{len(fila)} fic(s) para ler no AO3…\n'); n=0
+if '--listar' in sys.argv:
+    [print('  ·',i) for _,i,_ in fila]; sys.exit()
 try:
     for k,(r,i,wid) in enumerate(fila,1):
         print(f'  [{k}/{len(fila)}] {i}…',end=' ',flush=True); v=hits(wid)
         if v is None: print('✗ não consegui ler')
-        else: r[ix['leituras_ao3']].value=v; n+=1; print(f'✓ {v} leituras')
+        else:
+            for rr in por_obra[wid]: rr[ix['leituras_ao3']].value=v
+            n+=1; print(f'✓ {v} leituras')
         if k%5==0: gravar()
         time.sleep(8)
 except KeyboardInterrupt: print('\nInterrompido; a gravar o que já tenho…')

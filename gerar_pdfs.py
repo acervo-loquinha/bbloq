@@ -20,6 +20,14 @@ if not chrome: sys.exit('Não encontrei o Chrome/Edge. Abre o HTML no navegador 
 todas='--todas' in sys.argv; so=[a for a in sys.argv[1:] if not a.startswith('--')]
 novos=[];iguais=[];falhas=[]
 htmls=[f for f in sorted(glob.glob('assets/*/*.html')) if not so or os.path.basename(os.path.dirname(f)) in so]
+try:
+    from openpyxl import load_workbook
+    _ws=load_workbook('catalogo.xlsx')['Fics']; _h=[c.value for c in _ws[1]]
+    ids_cat={str(r[_h.index('id')]).strip() for r in _ws.iter_rows(min_row=2,values_only=True) if r[_h.index('id')]}
+    ign=sorted({os.path.basename(os.path.dirname(f)) for f in htmls if os.path.basename(os.path.dirname(f)) not in ids_cat and not os.path.basename(os.path.dirname(f)).startswith('_')})
+    htmls=[f for f in htmls if os.path.basename(os.path.dirname(f)) in ids_cat]
+    if ign: print('Pastas ignoradas (não têm linha no catalogo.xlsx):',', '.join(ign),'\n  → para arrumar: python atualizar_assets.py --limpar\n')
+except Exception: pass
 if not htmls: sys.exit('Não encontrei nenhum HTML em assets/<id>/.')
 print(f'A verificar {len(htmls)} fic(s)…\n')
 for f in htmls:
