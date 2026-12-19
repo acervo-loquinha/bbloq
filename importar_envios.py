@@ -27,7 +27,7 @@ def config():
 URL,KEY=config()
 def api(metodo,caminho,corpo=None):
     req=urllib.request.Request(URL+'/rest/v1/'+caminho,method=metodo,data=json.dumps(corpo).encode() if corpo is not None else None,
-        headers={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json','Prefer':'return=minimal'})
+        headers=dict({'apikey':KEY,'Content-Type':'application/json','Prefer':'return=minimal'},**({'Authorization':'Bearer '+KEY} if KEY.startswith('eyJ') else {})))
     try:
         t=urllib.request.urlopen(req,timeout=40).read().decode('utf8')
         return json.loads(t) if t else None
