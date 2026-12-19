@@ -212,7 +212,6 @@ function grupos(){
 /* ===== Votos nas fics (Supabase) =====
    Preenche url e key com os dados do teu projeto (ver LEIAME-votos.md). Vazio = sem corações. */
 const SUPABASE={url:"https://vdxzvsthmdneaoshrvnq.supabase.co",key:"sb_publishable_kfP6mApo7fpK0OOlUl3vSw_w20f-BdP"};
-const TOP_QUERIDINHAS=10; /* quantas fics entram no bloco "Mais queridinhas" */
 const VOTOS_ON=()=>!!(SUPABASE.url&&SUPABASE.key);
 let VOTOS={},MEUS=new Set(st.get("meus-votos",[]));
 let VOTER=st.get("voter-id","");if(!VOTER){VOTER=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2));st.set("voter-id",VOTER)}
@@ -236,12 +235,8 @@ function sinopse(t){t=String(t||"").trim();if(t.length<=LIM_SIN)return `<p class
 document.addEventListener("click",e=>{const b=e.target.closest(".vm");if(!b)return;const w=b.closest(".sinw"),aberto=b.getAttribute("aria-expanded")==="true";
  w.querySelector(".s-c").hidden=!aberto;w.querySelector(".s-f").hidden=aberto;b.setAttribute("aria-expanded",String(!aberto));b.textContent=aberto?"Ver mais":"Ver menos"});
 const bloco=o=>topLidas.has(o.id)?ORDEM[2]:o.oneshot?ORDEM[0]:/^conclu/i.test(o.status||"")?ORDEM[1]:ORDEM[3];
-function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>k===ORDEM[2]?((b.leituras||0)-(a.leituras||0)||(VOTOS[b.id]||0)-(VOTOS[a.id]||0)||a.titulo.localeCompare(b.titulo,"pt")):((VOTOS[b.id]||0)-(VOTOS[a.id]||0)||(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")))}))}
-function blocos(l){const out=blocosBase(l);
- if(VOTOS_ON()){const top=new Set(Object.entries(VOTOS).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,TOP_QUERIDINHAS).map(x=>x[0]));
-  const q=l.filter(o=>top.has(o.id)).sort((a,b)=>(VOTOS[b.id]||0)-(VOTOS[a.id]||0)||a.titulo.localeCompare(b.titulo,"pt"));
-  if(q.length)out.unshift({t:"♥ Mais queridinhas",l:q,q:1})}
- return out}
+function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>k===ORDEM[2]?((b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")):((VOTOS[b.id]||0)-(VOTOS[a.id]||0)||(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")))}))}
+function blocos(l){return blocosBase(l)}
 function lista(){
  const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
   sem([o.titulo,(o.apelidos||[]).join(" "),o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ")).includes(busca));
