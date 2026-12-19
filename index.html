@@ -16,8 +16,6 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#0a0618;--card:#150e2e;--ink:#ece6ff;--mut:#a99ccf;--acc:#b388ff;--on-acc:#0a0618;--sun:#4cc9f0;--teal:#ff5ccf;--on-teal:#0a0618;--edge:#5a3fb0;--sombra:#7c4dff;--inp:#0f0a24;--chip:#150e2e;--dots:rgba(179,136,255,.09);--faixa:linear-gradient(90deg,#4cc9f0,#7c4dff,#b388ff,#ff5ccf);--pi:#2b1f5c;--pi-t:#efe8ff;--pi-fita:#4cc9f0;color-scheme:dark}
 *{box-sizing:border-box}
 body::before{content:"";display:block;height:7px;background:var(--faixa)}
-.amo{display:inline-flex;align-items:center;gap:6px;font-weight:800;padding:4px 12px;border-radius:99px}.amo .co{font-size:1.1em;line-height:1}.amo[aria-pressed="true"]{background:var(--teal);color:var(--on-teal)}
-.bloco.querido{border-bottom-color:var(--teal);color:var(--teal)}
 .bloco{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:22px 0 0;padding-bottom:8px;border-bottom:3px solid var(--edge);font:800 1.3rem "Bricolage Grotesque",sans-serif}.bloco:first-child{margin-top:4px}.bloco small{font:700 .78rem Inter,sans-serif;background:var(--sun);color:#1c0a18;border:2px solid var(--edge);border-radius:99px;padding:1px 9px}
 .postit{position:relative;margin:0 0 26px;padding:16px 18px 14px;background:var(--pi);color:var(--pi-t);border:2px solid var(--edge);border-radius:4px 4px 18px 4px;box-shadow:5px 5px 0 var(--sombra);transform:rotate(-.7deg);font-size:.92em;line-height:1.55}.postit.fim{margin:30px 0 8px;transform:rotate(.6deg)}.postit::before{content:"";position:absolute;top:-11px;left:50%;width:74px;height:20px;margin-left:-37px;background:var(--pi-fita);opacity:.8;transform:rotate(-2deg);border-radius:2px}.postit>b{display:block;font:800 .72rem "Bricolage Grotesque",sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px;opacity:.8}.postit p{margin:.4em 0}.postit a{color:inherit}
 .ccap{display:block;width:100%;border:2px solid var(--edge);border-radius:12px;box-shadow:5px 5px 0 var(--sombra);margin:0 0 22px}
@@ -65,7 +63,6 @@ option{background:var(--card);color:var(--ink)}
 .card h3{margin:2px 0 0;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.3rem;line-height:1.15;letter-spacing:-.01em}
 .aut{margin:0;color:var(--mut);font-size:.9rem}
 .casal{margin:0;color:var(--teal);font-family:Newsreader,Georgia,serif;font-style:italic;font-weight:600}
-.sinw{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.sinw .sin{flex:0 0 auto}.vm{background:none!important;border:0!important;box-shadow:none!important;transform:none!important;padding:2px 0!important;min-height:0;color:var(--teal);font:700 .85rem Inter,sans-serif;text-decoration:underline;cursor:pointer}
 .sin{margin:4px 0;font-family:Newsreader,Georgia,serif;font-size:1rem;flex:1}
 .trp{display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem;color:var(--mut)}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -96,15 +93,6 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 #pc{color:var(--mut);font-weight:600;font-size:.9rem;min-width:2.6rem;text-align:right}
 @media print{.topo,.barra,.nav,footer{display:none}body{background:#fff;color:#000}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.capa .amo,.capa .amo:hover,.capa .amo:active,.capa .amo[aria-pressed="true"]{position:absolute;top:6px;right:6px;z-index:1;width:44px;height:44px;padding:0;justify-content:center;background:none;border:0;box-shadow:none;color:#a30262;font:400 2rem/1 system-ui,sans-serif;text-shadow:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff)}
-.capa .amo:hover{transform:scale(1.15)}.capa .amo:active{transform:scale(.92)}
-:root[data-theme="dark"] .capa .amo{color:#ff5ccf;filter:drop-shadow(0 0 2px #0a0618) drop-shadow(0 0 3px #0a0618)}
-.capa .amo .co{font-size:1em}.capa .amo .nv{display:none}
-.capa .amo{width:auto;min-width:44px;height:36px;top:8px;right:8px;padding:0 4px;gap:5px;flex-direction:row;align-items:center}
-.capa .amo .nv{display:inline-block;font:800 .8rem/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(10,6,24,.82);padding:4px 8px;border-radius:99px;filter:none;text-shadow:none;min-width:1.6em;text-align:center}
-.capa .amo[aria-pressed="true"] .nv{background:#a30262}
-.capa .rank{position:absolute;top:8px;left:8px;z-index:1;font:800 .85rem/1 Inter,system-ui,sans-serif;background:var(--teal);color:var(--on-teal);border:2px solid var(--edge);border-radius:99px;padding:4px 10px;text-shadow:none}
-.bdg .lei{background:var(--sun);color:#1c0a18}
 </style>
 </head>
 <body>
@@ -157,10 +145,12 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <script>
 // ===== EDITA AQUI =====
 const MOSTRAR_TROPES=false; /* mude para true para mostrar os tropes (filtro, cartões e busca) */
-const ORDEM=["Oneshots","Concluídas","Mais lidas no AO3","Outras histórias"]; /* ordem dos blocos */
+const ORDEM=["Queridinhas do AO3","Oneshots","Fics maiores","AUs do Twitter"]; /* ordem dos blocos */
+const TOP_QUERIDINHAS_AO3=10; /* quantas fics entram em "Queridinhas do AO3" (as com mais hits no AO3) */
+const MOSTRAR_AUS=false; /* true = mostra o filtro "AUs" e o bloco "AUs do Twitter" (fics com tipo AU no catálogo) */
 const SITE={nome:"Biblioteca Loquinha",sub:"Loquinha, Medveguillen e mais"};
 /* As fics vivem em catalogo.xlsx (folha "Fics"): abre o Excel, acrescenta uma linha e grava. Instruções na folha "Como usar". */
-const LQ="Loquinha (Lorena e Juquinha)",SHIPS=[LQ,"Medveguillen","Florina (Flora e Celina)"];
+const LQ="Loquinha (Lorena e Juquinha)",SHIPS=[LQ,"Medveguillen"];
 let OBRAS=[];
 const T=v=>String(v==null?"":v).trim();
 async function carregar(){
@@ -170,10 +160,10 @@ async function carregar(){
   OBRAS=XLSX.utils.sheet_to_json(wb.Sheets["Fics"],{defval:""}).filter(x=>T(x.titulo)&&T(x.mostrar).toLowerCase()!=="não"&&T(x.mostrar).toLowerCase()!=="nao").map(x=>({
    id:T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"),titulo:T(x.titulo),autor:T(x.autora),perfil:T(x.perfil_autora),ship:T(x.ship),fandom:T(x.fandom),
    classif:T(x.classif),status:T(x.status),tropes:T(x.tropes).split(/[,;]/).map(t=>t.trim()).filter(Boolean),cor:T(x.cor)||"#a30262",capa:T(x.capa)||"assets/"+(T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"))+"/capa.jpg",sinopse:T(x.sinopse),
-   site:T(x.site),wattpad:T(x.wattpad),ao3:T(x.ao3),pdf:T(x.pdf),epub:T(x.epub),oneshot:/^s/i.test(T(x.oneshot)),leituras:Number(String(x.leituras_ao3||"").replace(/\D/g,""))||0,
+   site:T(x.site),wattpad:T(x.wattpad),ao3:T(x.ao3),pdf:T(x.pdf),epub:T(x.epub),oneshot:/^s/i.test(T(x.oneshot)),nCaps:Number(String(x.capitulos||"").replace(/\D/g,""))||0,tipo:T(x.tipo),leituras:Number(String(x.leituras_ao3||"").replace(/\D/g,""))||0,
    leitura:T(x.arquivo_html)?{arquivo:T(x.arquivo_html),divisor:"h2",ignorar:["preface","afterword"]}:null}))
  }catch(e){document.querySelector("#n").textContent="Não consegui abrir o catalogo.xlsx. Usa o Live Server do VS Code ou publica no GitHub Pages."}
- EXTRA.forEach(o=>OBRAS.push(o));await carregarVotos()}
+ EXTRA.forEach(o=>OBRAS.push(o))}
 // ======================
 
 const CLS=[["Livre","Livre (sem sexo / fluff)"],["+16","+16 (sensível / sugestivo)"],["+18","+18 (hot / sexo explícito)"],["Gatilho emocional","Gatilho emocional"]];
@@ -184,7 +174,7 @@ const okUrl=u=>{try{const x=new URL(u);return x.protocol==="https:"||x.protocol=
 const dominio=(u,h)=>{try{return new URL(u).hostname.replace(/^www\./,"").endsWith(h)}catch(e){return false}};
 const st={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let EXTRA=st.get("acervo-extras",[]);
-let letra="",busca="",cl="",es="",plat="",ship="",trope="",tam=Number(st.get("tam",19));
+let letra="",busca="",cl="",es="",plat="",ship="",trope="",tipoSel="",tam=Number(st.get("tam",19));
 document.documentElement.style.setProperty("--tam",tam+"px");
 $("#nome").textContent=SITE.nome;$("#sub").textContent=SITE.sub;
 const opt=(l,v)=>l.map(([k,n])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(n)}</option>`).join("");
@@ -198,69 +188,45 @@ const uniq=f=>[...new Set(OBRAS.flatMap(f).filter(Boolean))].sort((a,b)=>a.local
 
 function grupos(){
  const ch=(t,cls,l,atual)=>`<div class="grupo"><b>${t}</b>${[["","Todos"]].concat(l).map(([k,n])=>`<button class="chip ${cls}" type="button" aria-pressed="${k===atual}" data-k="${esc(k)}">${esc(n)}</button>`).join("")}</div>`;
- $("#gp").innerHTML=ch("Onde ler","cp",PL,plat)+ch("Casal","cs",ships().map(x=>[x,x]),ship)+`<div class="grupo letras"><b>Começa por</b>${[""].concat("#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).map(k=>`<button class="chip cx" type="button" aria-pressed="${k===letra}" data-k="${k}"${k&&!OBRAS.some(o=>ini(o.titulo)===k)?" disabled":""}>${k||"Todas"}</button>`).join("")}</div>`+(MOSTRAR_TROPES?ch("Tropes","ct",uniq(o=>o.tropes).map(x=>[x,x]),trope):"");
+ $("#gp").innerHTML=ch("Onde ler","cp",PL,plat)+ch("Casal","cs",ships().map(x=>[x,x]),ship)+ch("Tipo","ctp",TIPOS,tipoSel)+`<div class="grupo letras"><b>Começa por</b>${[""].concat("#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).map(k=>`<button class="chip cx" type="button" aria-pressed="${k===letra}" data-k="${k}"${k&&!OBRAS.some(o=>ini(o.titulo)===k)?" disabled":""}>${k||"Todas"}</button>`).join("")}</div>`+(MOSTRAR_TROPES?ch("Tropes","ct",uniq(o=>o.tropes).map(x=>[x,x]),trope):"");
  const lig=(c,f)=>document.querySelectorAll("."+c).forEach(b=>b.onclick=()=>{f(b.dataset.k);grupos();lista()});
- lig("cp",v=>plat=v);lig("cs",v=>ship=v);lig("ct",v=>trope=v);lig("cx",v=>letra=v);
+ lig("cp",v=>plat=v);lig("cs",v=>ship=v);lig("ct",v=>trope=v);lig("cx",v=>letra=v);lig("ctp",v=>tipoSel=v);
  $("#dl").innerHTML=ships().map(x=>`<option value="${esc(x)}">`).join("")}
 
-/* ===== Votos nas fics (Supabase) =====
-   Preenche url e key com os dados do teu projeto (ver LEIAME-votos.md). Vazio = sem corações. */
-const SUPABASE={url:"https://vdxzvsthmdneaoshrvnq.supabase.co",key:"sb_publishable_kfP6mApo7fpK0OOlUl3vSw_w20f-BdP"};
-const TOP_QUERIDINHAS=10; /* quantas fics entram no bloco "Mais queridinhas" */
-const VOTOS_ON=()=>!!(SUPABASE.url&&SUPABASE.key);
-let VOTOS={},MEUS=new Set(st.get("meus-votos",[]));
-let VOTER=st.get("voter-id","");if(!VOTER){VOTER=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():(Math.random().toString(36).slice(2)+Date.now().toString(36)+Math.random().toString(36).slice(2));st.set("voter-id",VOTER)}
-async function rpc(fn,corpo){const h={"Content-Type":"application/json",apikey:SUPABASE.key};if(/^eyJ/.test(SUPABASE.key))h.Authorization="Bearer "+SUPABASE.key;
- const ac=new AbortController(),t=setTimeout(()=>ac.abort(),7000);
- try{const r=await fetch(SUPABASE.url.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(corpo||{}),signal:ac.signal});if(!r.ok)throw new Error(await r.text());const x=await r.text();return x?JSON.parse(x):null}finally{clearTimeout(t)}}
-async function carregarVotos(){if(!VOTOS_ON())return;try{const [tot,meus]=await Promise.all([rpc("votos_por_fic"),rpc("meus_votos",{p_voter:VOTER})]);VOTOS={};(tot||[]).forEach(x=>VOTOS[x.fic_id]=Number(x.total));MEUS=new Set((meus||[]).map(x=>x.fic_id));st.set("meus-votos",[...MEUS])}catch(e){console.warn("Votos indisponíveis:",e.message)}}
-const amo=id=>VOTOS_ON()?`<button type="button" class="amo" data-id="${esc(id)}" aria-pressed="${MEUS.has(id)}" aria-label="Votar nesta fic como queridinha" title="Votar como queridinha"><span class="co">${MEUS.has(id)?"♥\uFE0E":"♡\uFE0E"}</span><span class="nv">${VOTOS[id]||0}</span></button>`:"";
-function pintar(id){document.querySelectorAll(`.amo[data-id="${CSS.escape(id)}"]`).forEach(b=>{b.setAttribute("aria-pressed",MEUS.has(id));b.querySelector(".co").textContent=MEUS.has(id)?"♥\uFE0E":"♡\uFE0E";b.querySelector(".nv").textContent=VOTOS[id]||0})}
-document.addEventListener("click",async e=>{const b=e.target.closest(".amo");if(!b||b.dataset.ocupado)return;const id=b.dataset.id,tem=MEUS.has(id);
- b.dataset.ocupado=1;tem?MEUS.delete(id):MEUS.add(id);VOTOS[id]=Math.max(0,(VOTOS[id]||0)+(tem?-1:1));pintar(id);
- try{await rpc(tem?"desvotar":"votar",{p_fic:id,p_voter:VOTER});st.set("meus-votos",[...MEUS])}
- catch(err){tem?MEUS.add(id):MEUS.delete(id);VOTOS[id]=Math.max(0,(VOTOS[id]||0)+(tem?1:-1));pintar(id);document.querySelectorAll(`.amo[data-id="${CSS.escape(id)}"]`).forEach(x=>x.title="Não consegui registar o voto agora; tenta outra vez")}
- finally{delete b.dataset.ocupado}});
-const TOP_LIDAS=10; /* quantas fics entram no bloco "Mais lidas no AO3" */
-let topLidas=new Set();
-const LIM_SIN=140; /* caracteres da sinopse visíveis no cartão; o resto fica atrás de "Ver mais" */
-function sinopse(t){t=String(t||"").trim();if(t.length<=LIM_SIN)return `<p class="sin">${esc(t)}</p>`;
- let c=t.slice(0,LIM_SIN);const i=c.lastIndexOf(" ");if(i>LIM_SIN*.6)c=c.slice(0,i);c=c.replace(/[\s,;:.\-–—]+$/,"");
- return `<div class="sinw"><p class="sin"><span class="s-c">${esc(c)}…</span><span class="s-f" hidden>${esc(t)}</span></p><button type="button" class="vm" aria-expanded="false">Ver mais</button></div>`}
-document.addEventListener("click",e=>{const b=e.target.closest(".vm");if(!b)return;const w=b.closest(".sinw"),aberto=b.getAttribute("aria-expanded")==="true";
- w.querySelector(".s-c").hidden=!aberto;w.querySelector(".s-f").hidden=aberto;b.setAttribute("aria-expanded",String(!aberto));b.textContent=aberto?"Ver mais":"Ver menos"});
-const bloco=o=>topLidas.has(o.id)?ORDEM[2]:o.oneshot?ORDEM[0]:/^conclu/i.test(o.status||"")?ORDEM[1]:ORDEM[3];
-function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>k===ORDEM[2]?((b.leituras||0)-(a.leituras||0)||(VOTOS[b.id]||0)-(VOTOS[a.id]||0)||a.titulo.localeCompare(b.titulo,"pt")):((VOTOS[b.id]||0)-(VOTOS[a.id]||0)||(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")))}))}
-function blocos(l){const out=blocosBase(l);
- if(VOTOS_ON()){const top=new Set(Object.entries(VOTOS).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,TOP_QUERIDINHAS).map(x=>x[0]));
-  const q=l.filter(o=>top.has(o.id)).sort((a,b)=>(VOTOS[b.id]||0)-(VOTOS[a.id]||0)||a.titulo.localeCompare(b.titulo,"pt"));
-  if(q.length)out.unshift({t:"♥ Mais queridinhas",l:q,q:1})}
- return out}
+const TIPOS=[["Oneshot","Oneshots"],["Fic","Fics"]].concat(MOSTRAR_AUS?[["AU","AUs"]]:[]);
+/* tipo da fic: coluna "tipo" do catálogo (Oneshot / Fic / AU); se estiver vazia, 1 capítulo ou "oneshot = sim" é Oneshot e o resto é Fic */
+const tipoDe=o=>{const t=(o.tipo||"").toLowerCase();if(/^au/.test(t))return MOSTRAR_AUS?"AU":"Fic";if(/^one/.test(t))return"Oneshot";if(/^fic/.test(t))return"Fic";return o.oneshot||o.nCaps===1?"Oneshot":"Fic"};
+let queridinhasIds=new Set();
+const blocoDe=o=>queridinhasIds.has(o.id)?ORDEM[0]:tipoDe(o)==="Oneshot"?ORDEM[1]:tipoDe(o)==="AU"?ORDEM[3]:ORDEM[2];
+function blocos(l){
+ /* 1) queridinhas do AO3 = as fics com mais hits (de todo o catálogo); 2) oneshots; 3) fics maiores. Cada fic aparece num só bloco, o primeiro a que pertence. */
+ queridinhasIds=new Set(OBRAS.filter(o=>o.ao3&&(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_QUERIDINHAS_AO3).map(o=>o.id));
+ const m={};l.forEach(o=>(m[blocoDe(o)]=m[blocoDe(o)]||[]).push(o));
+ return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
 function lista(){
- const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
+ const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!tipoSel||tipoDe(o)===tipoSel)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
   [o.titulo,o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ").toLowerCase().includes(busca));
  $("#n").textContent=l.length+(l.length===1?" história encontrada":" histórias encontradas");
- const nf=new Intl.NumberFormat("pt-BR");
- const cartao=(o,rk)=>{
+ const cartao=o=>{
   const bt=[];
   if(o.leitura||(o.capitulos&&o.capitulos.length))bt.push(`<a class="btn prim" href="#ler-${o.id}">Ler aqui</a>`);
   [["site","Ler no site próprio"],["wattpad","Ler no Wattpad"],["ao3","Ler no AO3"]].forEach(([k,n])=>{if(o[k])bt.push(`<a class="btn" href="${esc(o[k])}" ${/^https?:/.test(o[k])?'target="_blank" ':""}rel="noopener noreferrer">${n}</a>`)});
   if(o.pdf)bt.push(`<a class="btn" href="${esc(o.pdf)}" download>Baixar PDF</a>`);
   if(o.epub)bt.push(`<a class="btn" href="${esc(o.epub)}" download>Baixar EPUB</a>`);
   const cc=o.classif==="+18"?"a18":o.classif==="Gatilho emocional"?"gat":"";
-  return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span>${rk?`<span class="rank" aria-label="Posição ${rk}">#${rk}</span>`:""}${amo(o.id)}</div>
-  <div class="corpo"><div class="bdg">${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.leituras>0?`<span class="lei" title="Leituras no AO3">👁 ${nf.format(o.leituras)} no AO3</span>`:""}</div>
+  return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span></div>
+  <div class="corpo"><div class="bdg">${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.nCaps&&tipoDe(o)!=="Oneshot"?`<span>${o.nCaps} ${o.nCaps===1?"capítulo":"capítulos"}</span>`:""}</div>
   <h3>${esc(o.titulo)}</h3>${o.autor?`<p class="aut">por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
-  ${sinopse(o.sinopse)}${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
+  <p class="sin">${esc(o.sinopse||"")}</p>${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
   <div class="acoes">${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
- $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco${b.q?" querido":""}">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map((o,i)=>cartao(o,b.q?i+1:0)).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
+ $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map(cartao).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
  document.querySelectorAll(".capa img").forEach(i=>i.addEventListener("error",()=>{const m=i.src.match(/capa\.(jpg|png|webp|svg|gif|avif|jpeg)$/);const nx=m&&{jpg:"png",png:"webp",webp:"svg",svg:"gif",gif:"avif",avif:"jpeg"}[m[1]];if(nx)i.src=i.src.replace(/capa\.\w+$/,"capa."+nx);else i.remove()}));
  document.querySelectorAll(".rm").forEach(b=>b.onclick=()=>{const i=b.dataset.id;OBRAS.splice(OBRAS.findIndex(o=>o.id===i),1);EXTRA=EXTRA.filter(o=>o.id!==i);st.set("acervo-extras",EXTRA);grupos();lista()})}
 
 $("#q").oninput=e=>{busca=e.target.value.toLowerCase();lista()};
 $("#cl").onchange=e=>{cl=e.target.value;lista()};
 $("#es").onchange=e=>{es=e.target.value;lista()};
-$("#lp").onclick=()=>{busca=cl=es=plat=ship=trope=letra="";$("#q").value="";$("#cl").value="";$("#es").value="";grupos();lista()};
+$("#lp").onclick=()=>{busca=cl=es=plat=ship=trope=letra=tipoSel="";$("#q").value="";$("#cl").value="";$("#es").value="";grupos();lista()};
 
 // ----- formulário de envio -----
 $("#env").onclick=()=>{$("#fm").reset();$("#err").textContent="";$("#fm").hidden=false;$("#ok").hidden=true;$("#dlg").showModal()};
@@ -285,7 +251,7 @@ $("#cp").onclick=async()=>{const t=$("#cod");try{await navigator.clipboard.write
 // ----- leitor dentro do site -----
 let AGE=false;const idade=v=>{if(v)AGE=true;try{if(v)sessionStorage.setItem("i","1");return AGE||sessionStorage.getItem("i")==="1"}catch(e){return AGE}};
 function rota(){
- const h=(()=>{try{return decodeURIComponent(location.hash.slice(1)).normalize("NFC")}catch(e){return location.hash.slice(1)}})(),r0=h.startsWith("ler-")?h.slice(4):"",o0=OBRAS.filter(x=>r0===x.id.normalize("NFC")||(r0.startsWith(x.id.normalize("NFC")+"-")&&/^\d+$/.test(r0.slice(x.id.normalize("NFC").length+1)))).sort((x,y)=>y.id.length-x.id.length)[0],m=o0?[0,o0.id,r0===o0.id?"":r0.slice(o0.id.length+1)]:(r0?[0,r0,""]:null);
+ const h=location.hash.slice(1),r0=h.startsWith("ler-")?h.slice(4):"",o0=OBRAS.filter(x=>r0===x.id||(r0.startsWith(x.id+"-")&&/^\d+$/.test(r0.slice(x.id.length+1)))).sort((x,y)=>y.id.length-x.id.length)[0],m=o0?[0,o0.id,r0===o0.id?"":r0.slice(o0.id.length+1)]:(r0?[0,r0,""]:null);
  if(!m){$("#home").hidden=false;$("#leitor").hidden=true;return}
  ler(m[1],+(m[2]||1))}
 function ao3(d){
@@ -344,7 +310,7 @@ async function ler(id,n){
  const opts=caps.map((x,i)=>`<option value="${i+1}"${i+1===n?" selected":""}>${esc(x.t||"Capítulo "+(i+1))}</option>`).join("");
  const nav=cls=>`<div class="nav ${cls}">${n>1?`<a class="btn" href="#ler-${id}-${n-1}">← Anterior</a>`:`<a class="btn" href="#inicio">← Acervo</a>`}<select class="csel" aria-label="Ir para o capítulo">${opts}</select>${n<tot?`<a class="btn prim" href="#ler-${id}-${n+1}">Próximo →</a>`:`<a class="btn" href="#inicio">Voltar ao acervo</a>`}</div>`;
  L.innerHTML=`<div id="prog" role="progressbar" aria-label="Progresso de leitura do capítulo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
- <div class="leit"><div class="barra"><a class="btn" href="#inicio">← Acervo</a><span class="grp"><button type="button" id="mn" aria-label="Diminuir letra">A−</button><button type="button" id="mm" aria-label="Aumentar letra">A+</button>${amo(id)}${pdf?`<a class="btn" href="${esc(pdf)}" download>Baixar PDF</a>`:""}${epub?`<a class="btn" href="${esc(epub)}" download>Baixar EPUB</a>`:""}<span id="pc">0%</span></span></div>
+ <div class="leit"><div class="barra"><a class="btn" href="#inicio">← Acervo</a><span class="grp"><button type="button" id="mn" aria-label="Diminuir letra">A−</button><button type="button" id="mm" aria-label="Aumentar letra">A+</button>${pdf?`<a class="btn" href="${esc(pdf)}" download>Baixar PDF</a>`:""}${epub?`<a class="btn" href="${esc(epub)}" download>Baixar EPUB</a>`:""}<span id="pc">0%</span></span></div>
  ${nav("t")}<h1>${esc(o.titulo)}</h1><h2>${esc(c.t||"")}</h2>${o.leitura?`<img class="ccap" src="assets/${esc(id)}/capitulos/cap${String(n).padStart(2,"0")}.jpg" alt="" onerror="const c=['jpg','png','webp','jpeg','gif','svg','avif'],k=+(this.dataset.p||0)+1;this.dataset.p=k;if(k<c.length)this.src=this.src.replace(/\.\w+$/,'.'+c[k]);else this.remove()">`:""}<div class="texto" id="tx"></div>${nav("")}</div>`;
  document.querySelectorAll(".csel").forEach(x=>x.onchange=e=>{location.hash="ler-"+id+"-"+e.target.value});
  const aj=d=>{tam=Math.min(30,Math.max(15,tam+d));st.set("tam",tam);document.documentElement.style.setProperty("--tam",tam+"px");atualizar()};
