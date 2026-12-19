@@ -137,7 +137,7 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <div class="fim"><button type="button" id="fc">Cancelar</button><button type="submit" class="grad">Adicionar fic</button></div>
 </form>
 <div id="ok" hidden><h2>Fic adicionada!</h2>
-<p class="mut">Ela só aparece neste navegador. Para entrar no site para toda a gente, copia a linha abaixo e envia-a à administradora: ela cola-a numa linha nova do catalogo.xlsx.</p>
+<p class="mut" id="okmsg">Ela só aparece neste navegador. Para entrar no site para toda a gente, copia a linha abaixo e envia-a à administradora: ela cola-a numa linha nova do catalogo.xlsx.</p>
 <textarea id="cod" readonly aria-label="Linha para o catálogo"></textarea>
 <div class="fim" style="margin-top:10px"><button type="button" id="cp">Copiar linha</button><button type="button" id="fe" class="grad">Fechar</button></div></div>
 </div></dialog>
@@ -150,11 +150,14 @@ const MOSTRAR_TROPES=false; /* mude para true para mostrar os tropes (filtro, ca
 const ORDEM=["Queridinhas do AO3","Oneshots","Fics maiores","AUs do Twitter"]; /* ordem dos blocos */
 const TOP_QUERIDINHAS_AO3=10; /* quantas fics entram em "Queridinhas do AO3" (as com mais hits no AO3) */
 const MOSTRAR_AUS=false; /* true = mostra o filtro "AUs" e o bloco "AUs do Twitter" (fics com tipo AU no catálogo) */
+const SUPABASE={url:"",key:""}; /* caixa de entrada de novas fics: cola aqui o Project URL e a chave anon public do Supabase (ver LEIAME-CAIXA.md). Vazio = o formulário só gera a linha para o Excel. */
 const SITE={nome:"Biblioteca Loquinha",sub:"Loquinha, Medveguillen e mais"};
 /* As fics vivem em catalogo.xlsx (folha "Fics"): abre o Excel, acrescenta uma linha e grava. Instruções na folha "Como usar". */
 const LQ="Loquinha (Lorena e Juquinha)",SHIPS=[LQ,"Medveguillen"];
 let OBRAS=[];
 const T=v=>String(v==null?"":v).trim();
+const SUPABASE_ON=!!(SUPABASE.url&&SUPABASE.key);
+const rpc=(fn,corpo)=>fetch(SUPABASE.url.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE.key,Authorization:"Bearer "+SUPABASE.key},body:JSON.stringify(corpo)}).then(async r=>{if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.json()});
 let COLS_CAT=[];
 async function carregar(){
  try{
@@ -234,7 +237,7 @@ $("#es").onchange=e=>{es=e.target.value;lista()};
 $("#lp").onclick=()=>{busca=cl=es=plat=ship=trope=letra=tipoSel="";$("#q").value="";$("#cl").value="";$("#es").value="";grupos();lista()};
 
 // ----- formulário de envio -----
-$("#env").onclick=()=>{$("#fm").reset();$("#err").textContent="";$("#fm").hidden=false;$("#ok").hidden=true;$("#dlg").showModal()};
+$("#env").onclick=()=>{$("#cod").hidden=false;$("#cp").hidden=false;$("#cp").textContent="Copiar linha";$("#fm").reset();$("#err").textContent="";$("#fm").hidden=false;$("#ok").hidden=true;$("#dlg").showModal()};
 $("#fc").onclick=$("#fe").onclick=()=>$("#dlg").close();
 const reduzir=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const w=Math.min(360,i.width),h=Math.round(i.height*w/i.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(i,0,0,w,h);res(c.toDataURL("image/jpeg",.8))};i.onerror=rej;i.src=r.result};r.onerror=rej;r.readAsDataURL(f)});
 $("#fm").onsubmit=async e=>{e.preventDefault();
@@ -252,7 +255,11 @@ $("#fm").onsubmit=async e=>{e.preventDefault();
  const idRow=sem(titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||o.id;
  const val={mostrar:"sim",id:idRow,titulo,apelido:g("apelido"),autora:autor,ship:o.ship,classif:o.classif,status:o.status,tropes:o.tropes.join(", "),sinopse,site,wattpad,ao3,revisar:"enviada pelo formulário do site: conferir"};
  const cols=COLS_CAT.length?COLS_CAT:Object.keys(val);
- $("#cod").value=cols.map(c=>String(val[c]==null?"":val[c]).replace(/[\t\r\n]+/g," ")).join("\t");$("#fm").hidden=true;$("#ok").hidden=false};
+ $("#cod").value=cols.map(c=>String(val[c]==null?"":val[c]).replace(/[\t\r\n]+/g," ")).join("\t");let enviado=false;
+ if(SUPABASE_ON){try{await rpc("enviar_fic",{p:{titulo,apelido:g("apelido"),autora:autor,ship:o.ship,classif:o.classif,status:o.status,tags:o.tropes.join(", "),sinopse,site,wattpad,ao3,capa}});enviado=true}catch(x){}}
+ $("#okmsg").textContent=enviado?"Enviada! A administradora vai conferir e, depois de aprovada, a fic entra no site para toda a gente. Por agora só tu a vês, neste navegador.":"Ela só aparece neste navegador. Para entrar no site para toda a gente, copia a linha abaixo e envia-a à administradora: ela cola-a numa linha nova do catalogo.xlsx.";
+ $("#cod").hidden=enviado;$("#cp").hidden=enviado;
+ $("#fm").hidden=true;$("#ok").hidden=false};
 $("#cp").onclick=async()=>{const t=$("#cod");try{await navigator.clipboard.writeText(t.value);$("#cp").textContent="Copiado!"}catch(e){t.select()}};
 
 // ----- leitor dentro do site -----
