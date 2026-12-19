@@ -93,6 +93,7 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 #pc{color:var(--mut);font-weight:600;font-size:.9rem;min-width:2.6rem;text-align:right}
 @media print{.topo,.barra,.nav,footer{display:none}body{background:#fff;color:#000}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.apelido{margin:-2px 0 2px;color:var(--mut);font-size:.85rem;font-style:italic}
 </style>
 </head>
 <body>
@@ -105,7 +106,7 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <p>Reunimos os links dos sites das autoras, do Wattpad e do AO3, e algumas fics para ler aqui mesmo.</p>
 <p>Cada história pertence à sua autora. As histórias +18 e com gatilho emocional estão marcadas.</p></section>
 <div class="painel"><div class="ctrl">
-<input id="q" type="search" placeholder="Buscar título, autora ou tropes" aria-label="Buscar">
+<input id="q" type="search" placeholder="Buscar título, apelido, autora ou tropes" aria-label="Buscar">
 <select id="cl" aria-label="Classificação"></select>
 <select id="es" aria-label="Status"><option value="">Todos os status</option><option>Concluída</option><option>Em andamento</option></select>
 <button type="button" id="lp">Limpar filtros</button></div>
@@ -121,6 +122,7 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <form id="fm" novalidate>
 <div class="duo"><label>Título *<input name="titulo" maxlength="120" placeholder="Ex.: Nosso Segredo"></label>
 <label>Autora * (@ no X, user do AO3 ou do Wattpad)<input name="autor" maxlength="80" placeholder="Ex.: @loquinha_fics"></label></div>
+<label>Apelido da fic (opcional)<input name="apelido" maxlength="80" placeholder="Ex.: Fic da Bíblia"></label>
 <fieldset><legend>Onde ler (pelo menos um link) *</legend>
 <label>Site próprio<input name="site" type="url" placeholder="https://..."></label>
 <label>Wattpad<input name="wattpad" type="url" placeholder="https://www.wattpad.com/..."></label>
@@ -135,9 +137,9 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <div class="fim"><button type="button" id="fc">Cancelar</button><button type="submit" class="grad">Adicionar fic</button></div>
 </form>
 <div id="ok" hidden><h2>Fic adicionada!</h2>
-<p class="mut">Ela já aparece neste navegador. Para aparecer a toda a gente, copia o código abaixo e envia-o à administradora do site.</p>
-<textarea id="cod" readonly aria-label="Código da fic"></textarea>
-<div class="fim" style="margin-top:10px"><button type="button" id="cp">Copiar código</button><button type="button" id="fe" class="grad">Fechar</button></div></div>
+<p class="mut">Ela só aparece neste navegador. Para entrar no site para toda a gente, copia a linha abaixo e envia-a à administradora: ela cola-a numa linha nova do catalogo.xlsx.</p>
+<textarea id="cod" readonly aria-label="Linha para o catálogo"></textarea>
+<div class="fim" style="margin-top:10px"><button type="button" id="cp">Copiar linha</button><button type="button" id="fe" class="grad">Fechar</button></div></div>
 </div></dialog>
 <dialog id="gate"><div class="mod"><h2>Conteúdo +18</h2><p class="mut">Esta história tem conteúdo adulto. Confirmas que tens 18 anos ou mais?</p>
 <div class="fim"><button type="button" id="gn">Voltar</button><button type="button" id="gs" class="grad">Tenho 18 anos ou mais</button></div></div></dialog>
@@ -153,14 +155,16 @@ const SITE={nome:"Biblioteca Loquinha",sub:"Loquinha, Medveguillen e mais"};
 const LQ="Loquinha (Lorena e Juquinha)",SHIPS=[LQ,"Medveguillen"];
 let OBRAS=[];
 const T=v=>String(v==null?"":v).trim();
+let COLS_CAT=[];
 async function carregar(){
  try{
   const r=await fetch("catalogo.xlsx?v="+Date.now());if(!r.ok)throw 0;
   const wb=XLSX.read(await r.arrayBuffer(),{type:"array"});
+  COLS_CAT=(XLSX.utils.sheet_to_json(wb.Sheets["Fics"],{header:1})[0]||[]).map(c=>String(c==null?"":c).trim());
   OBRAS=XLSX.utils.sheet_to_json(wb.Sheets["Fics"],{defval:""}).filter(x=>T(x.titulo)&&T(x.mostrar).toLowerCase()!=="não"&&T(x.mostrar).toLowerCase()!=="nao").map(x=>({
    id:T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"),titulo:T(x.titulo),autor:T(x.autora),perfil:T(x.perfil_autora),ship:T(x.ship),fandom:T(x.fandom),
    classif:T(x.classif),status:T(x.status),tropes:T(x.tropes).split(/[,;]/).map(t=>t.trim()).filter(Boolean),cor:T(x.cor)||"#a30262",capa:T(x.capa)||"assets/"+(T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"))+"/capa.jpg",sinopse:T(x.sinopse),
-   site:T(x.site),wattpad:T(x.wattpad),ao3:T(x.ao3),pdf:T(x.pdf),epub:T(x.epub),oneshot:/^s/i.test(T(x.oneshot)),nCaps:Number(String(x.capitulos||"").replace(/\D/g,""))||0,tipo:T(x.tipo),leituras:Number(String(x.leituras_ao3||"").replace(/\D/g,""))||0,
+   site:T(x.site),wattpad:T(x.wattpad),ao3:T(x.ao3),pdf:T(x.pdf),epub:T(x.epub),oneshot:/^s/i.test(T(x.oneshot)),nCaps:Number(String(x.capitulos||"").replace(/\D/g,""))||0,tipo:T(x.tipo),apelidos:T(x.apelido).split(/[;|]/).map(t=>t.trim()).filter(Boolean),leituras:Number(String(x.leituras_ao3||"").replace(/\D/g,""))||0,
    leitura:T(x.arquivo_html)?{arquivo:T(x.arquivo_html),divisor:"h2",ignorar:["preface","afterword"]}:null}))
  }catch(e){document.querySelector("#n").textContent="Não consegui abrir o catalogo.xlsx. Usa o Live Server do VS Code ou publica no GitHub Pages."}
  EXTRA.forEach(o=>OBRAS.push(o))}
@@ -169,6 +173,7 @@ async function carregar(){
 const CLS=[["Livre","Livre (sem sexo / fluff)"],["+16","+16 (sensível / sugestivo)"],["+18","+18 (hot / sexo explícito)"],["Gatilho emocional","Gatilho emocional"]];
 const PL=[["aqui","Aqui no site"],["site","Site próprio"],["wattpad","Wattpad"],["ao3","AO3"]];
 const $=s=>document.querySelector(s);
+const sem=s=>String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const okUrl=u=>{try{const x=new URL(u);return x.protocol==="https:"||x.protocol==="http:"}catch(e){return false}};
 const dominio=(u,h)=>{try{return new URL(u).hostname.replace(/^www\./,"").endsWith(h)}catch(e){return false}};
@@ -205,7 +210,7 @@ function blocos(l){
  return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
 function lista(){
  const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!tipoSel||tipoDe(o)===tipoSel)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
-  [o.titulo,o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ").toLowerCase().includes(busca));
+  sem([o.titulo,(o.apelidos||[]).join(" "),o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ")).includes(busca));
  $("#n").textContent=l.length+(l.length===1?" história encontrada":" histórias encontradas");
  const cartao=o=>{
   const bt=[];
@@ -216,14 +221,14 @@ function lista(){
   const cc=o.classif==="+18"?"a18":o.classif==="Gatilho emocional"?"gat":"";
   return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span></div>
   <div class="corpo"><div class="bdg">${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.nCaps&&tipoDe(o)!=="Oneshot"?`<span>${o.nCaps} ${o.nCaps===1?"capítulo":"capítulos"}</span>`:""}</div>
-  <h3>${esc(o.titulo)}</h3>${o.autor?`<p class="aut">por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
+  <h3>${esc(o.titulo)}</h3>${(o.apelidos||[]).length?`<p class="apelido">também chamada de ${o.apelidos.map(esc).join(" · ")}</p>`:""}${o.autor?`<p class="aut">por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
   <p class="sin">${esc(o.sinopse||"")}</p>${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
   <div class="acoes">${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
  $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map(cartao).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
  document.querySelectorAll(".capa img").forEach(i=>i.addEventListener("error",()=>{const m=i.src.match(/capa\.(jpg|png|webp|svg|gif|avif|jpeg)$/);const nx=m&&{jpg:"png",png:"webp",webp:"svg",svg:"gif",gif:"avif",avif:"jpeg"}[m[1]];if(nx)i.src=i.src.replace(/capa\.\w+$/,"capa."+nx);else i.remove()}));
  document.querySelectorAll(".rm").forEach(b=>b.onclick=()=>{const i=b.dataset.id;OBRAS.splice(OBRAS.findIndex(o=>o.id===i),1);EXTRA=EXTRA.filter(o=>o.id!==i);st.set("acervo-extras",EXTRA);grupos();lista()})}
 
-$("#q").oninput=e=>{busca=e.target.value.toLowerCase();lista()};
+$("#q").oninput=e=>{busca=sem(e.target.value);lista()};
 $("#cl").onchange=e=>{cl=e.target.value;lista()};
 $("#es").onchange=e=>{es=e.target.value;lista()};
 $("#lp").onclick=()=>{busca=cl=es=plat=ship=trope=letra=tipoSel="";$("#q").value="";$("#cl").value="";$("#es").value="";grupos();lista()};
@@ -242,10 +247,12 @@ $("#fm").onsubmit=async e=>{e.preventDefault();
  if(ao3&&!dominio(ao3,"archiveofourown.org"))return er("O link do AO3 tem de ser de archiveofourown.org.");
  let capa="";const fl=f.get("capa");
  if(fl&&fl.size){if(!fl.type.startsWith("image/"))return er("A capa tem de ser uma imagem.");try{capa=await reduzir(fl)}catch(x){return er("Não consegui ler a imagem da capa.")}}
- const o={id:"u"+Date.now().toString(36),titulo,autor,ship:g("ship"),fandom:"",classif:g("classif"),status:g("status"),tropes:g("tags").split(",").map(t=>t.trim()).filter(Boolean).slice(0,8),cor:"#8b5cf6",capa,sinopse,site,wattpad,ao3,minha:true};
+ const o={id:"u"+Date.now().toString(36),titulo,autor,apelidos:g("apelido").split(/[;|]/).map(t=>t.trim()).filter(Boolean),ship:g("ship"),fandom:"",classif:g("classif"),status:g("status"),tropes:g("tags").split(",").map(t=>t.trim()).filter(Boolean).slice(0,8),cor:"#8b5cf6",capa,sinopse,site,wattpad,ao3,minha:true};
  OBRAS.push(o);EXTRA.push(o);st.set("acervo-extras",EXTRA);grupos();lista();
- const cod={...o,capa:""};delete cod.minha;
- $("#cod").value=JSON.stringify(cod,null,1)+",";$("#fm").hidden=true;$("#ok").hidden=false};
+ const idRow=sem(titulo).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||o.id;
+ const val={mostrar:"sim",id:idRow,titulo,apelido:g("apelido"),autora:autor,ship:o.ship,classif:o.classif,status:o.status,tropes:o.tropes.join(", "),sinopse,site,wattpad,ao3,revisar:"enviada pelo formulário do site: conferir"};
+ const cols=COLS_CAT.length?COLS_CAT:Object.keys(val);
+ $("#cod").value=cols.map(c=>String(val[c]==null?"":val[c]).replace(/[\t\r\n]+/g," ")).join("\t");$("#fm").hidden=true;$("#ok").hidden=false};
 $("#cp").onclick=async()=>{const t=$("#cod");try{await navigator.clipboard.writeText(t.value);$("#cp").textContent="Copiado!"}catch(e){t.select()}};
 
 // ----- leitor dentro do site -----
@@ -321,7 +328,7 @@ async function ler(id,n){
  atualizar()}
 addEventListener("scroll",atualizar,{passive:true});addEventListener("resize",atualizar);
 addEventListener("hashchange",rota);
-$("#q").placeholder=MOSTRAR_TROPES?"Buscar título, autora ou tropes":"Buscar título ou autora";
+$("#q").placeholder=MOSTRAR_TROPES?"Buscar título, apelido, autora ou tropes":"Buscar título, apelido ou autora";
 carregar().then(()=>{grupos();lista();rota()});
 </script>
 </body>
