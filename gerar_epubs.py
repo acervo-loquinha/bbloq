@@ -4,13 +4,27 @@ Uso (terminal do VS Code, na pasta do projeto):
     pip install beautifulsoup4 lxml openpyxl      (só na primeira vez)
     python gerar_epubs.py              gera os EPUBs que faltam ou estão desatualizados
     python gerar_epubs.py --todas      refaz todos
+                                       (também refaz sozinho o EPUB de uma fic cuja capa foi acrescentada ou trocada)
     python gerar_epubs.py bones        só a(s) fic(s) indicada(s) pelo id
 
 Cria assets/<id>/epub/<id>.epub e preenche no catalogo.xlsx as colunas `epub` e `oneshot`
 (oneshot = sim quando a fic tem 1 capítulo; só preenche se estiver vazio). Fecha o Excel antes.
 Imagens que estão em links externos não entram no EPUB (só as que estão dentro do HTML).
 """
-import datetime,glob,html as H,os,re,sys,uuid,zipfile,base64
+import datetime,glob,hashlib,html as H,os,re,sys,uuid,zipfile,base64
+
+MIME_CAPA={'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','gif':'image/gif','webp':'image/webp'}
+def achar_capa(i,c=''):
+    """Caminho da capa da fic: a da coluna `capa` do catálogo (se for um ficheiro local) ou a que está em assets/<id>/capa/ ou assets/<id>/capa.*"""
+    c=str(c or '').strip()
+    cands=[c] if c and not c.startswith(('http://','https://','data:')) else []
+    cands+=sorted(glob.glob(f'assets/{i}/capa/*'))+sorted(glob.glob(f'assets/{i}/capa.*'))
+    for f in cands:
+        if os.path.isfile(f) and os.path.splitext(f)[1].lower().strip('.') in MIME_CAPA: return f
+def assinatura_capa(f):
+    """Identifica o conteúdo da capa (não a data do ficheiro, que muda de computador para computador)."""
+    return hashlib.sha1(open(f,'rb').read()).hexdigest()[:16] if f else 'nenhuma'
+def ler_assinatura(p): return open(p,encoding='utf-8').read().strip() if os.path.exists(p) else 'nenhuma'
 try: from bs4 import BeautifulSoup
 except ImportError: sys.exit('Falta o BeautifulSoup: corre  pip install beautifulsoup4 lxml openpyxl')
 try:
@@ -23,7 +37,7 @@ def validacoes(ws,h):
     from openpyxl.worksheet.datavalidation import DataValidation
     from openpyxl.utils import get_column_letter as L
     ws.data_validations.dataValidation=[]
-    listas={'mostrar':'sim,não','ship':'Loquinha (Lorena e Juquinha),Medveguillen,Juminha (Juma e Juquinha),Outro','fandom':'Loquinha,Medveguillen,Pantanal,Outro',
+    listas={'mostrar':'sim,não','ship':'Loquinha (Lorena e Juquinha),Medveguillen,Juminha (Juma e Juquinha),Florina (Flora e Celina),Outro','fandom':'Loquinha,Medveguillen,Pantanal,Vermelho Sangue,Outro',
             'classif':'Livre,+16,+18,Gatilho emocional','status':'Concluída,Em andamento','oneshot':'sim,não'}
     for nome,ops in listas.items():
         if nome in h:
@@ -77,6 +91,16 @@ def imagens(corpo,livro):
         else: im.decompose()
     for t in s.find_all(['script','style','iframe']): t.decompose()
     return s.div.decode_contents()
+def ler_capa_epub(f):
+    """(nome, bytes, mime) da capa, ou None. O EPUB aceita jpg, png, gif e svg; capas em webp são convertidas para jpg (precisa do pillow)."""
+    if not f: return None
+    e=os.path.splitext(f)[1].lower().strip('.')
+    if e in MIME: return ('cover.'+e.replace('jpeg','jpg'),open(f,'rb').read(),MIME[e])
+    if e=='webp':
+        try:
+            from PIL import Image; import io
+            b=io.BytesIO(); Image.open(f).convert('RGB').save(b,'JPEG',quality=90); return ('cover.jpg',b.getvalue(),'image/jpeg')
+        except Exception: return None
 def construir(html_path,saida,info):
     s=BeautifulSoup(open(html_path,encoding='utf8',errors='ignore').read(),PARSER); mh=meta_html(s)
     titulo=info.get('titulo') or mh['titulo'] or 'Fic'; autor=info.get('autora') or mh['autor'] or 'Autora'
@@ -86,13 +110,7 @@ def construir(html_path,saida,info):
     inf='<h1>%s</h1><div class="info"><p><b>Autora:</b> %s</p>%s%s</div>'%(esc(titulo),esc(autor),('<p><b>Casal:</b> %s</p>'%esc(info['ship'])) if info.get('ship') else '',('<h2>Resumo</h2>'+sinopse) if sinopse else '')
     arqs.append(('info.xhtml','Informações',inf))
     for n,(t,c) in enumerate(caps,1): arqs.append((f'cap{n:03d}.xhtml',t,'<h1>%s</h1>%s'%(esc(t),imagens(c,livro))))
-    capa=None
-    c=info.get('capa') or ''
-    cands=[c] if c else []
-    cands+= sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(saida)),'capa','*')))+glob.glob(os.path.join(os.path.dirname(os.path.dirname(saida)),'capa.*'))
-    for f in cands:
-        e=os.path.splitext(f)[1].lower().strip('.')
-        if os.path.exists(f) and e in MIME: capa=('cover.'+e.replace('jpeg','jpg'),open(f,'rb').read(),MIME[e]); break
+    capa=ler_capa_epub(achar_capa(info['id'],info.get('capa')))
     uid=uuid.uuid5(uuid.NAMESPACE_URL,'biblioteca-loquinha/'+info['id'])
     man=['<item id="css" href="style.css" media-type="text/css"/>','<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>']
     spine=[]
@@ -125,7 +143,7 @@ if __name__=='__main__':
             if r[ix['id']].value: cat[str(r[ix['id']].value).strip()]=(r,{k:r[n].value for k,n in ix.items() if n<len(r)})
     except ImportError: print('(openpyxl não instalado: o EPUB sai sem título/autora do Excel e sem atualizar o catálogo)')
     except PermissionError: sys.exit('Fecha o catalogo.xlsx no Excel e tenta outra vez.')
-    novos=[];iguais=[];falhas=[]
+    novos=[];iguais=[];falhas=[];semcapa={}
     htmls=[f for f in sorted(glob.glob('assets/*/*.html')) if not so or os.path.basename(os.path.dirname(f)) in so]
     if cat:
         ign=sorted({os.path.basename(os.path.dirname(f)) for f in htmls if os.path.basename(os.path.dirname(f)) not in cat and not os.path.basename(os.path.dirname(f)).startswith('_')})
@@ -134,10 +152,14 @@ if __name__=='__main__':
     print(f'A verificar {len(htmls)} fic(s)…\n')
     for f in htmls:
         i=os.path.basename(os.path.dirname(f)); out=f'assets/{i}/epub/{i}.epub'
-        if os.path.exists(out) and not todas and os.path.getmtime(out)>=os.path.getmtime(f): iguais.append(i); print(f'  = {i}: EPUB já atualizado (ignorado)'); continue
         info=dict(cat[i][1]) if i in cat else {}; info['id']=i
+        cp0=achar_capa(i,info.get('capa')); cp=cp0 if ler_capa_epub(cp0) else None
+        if i not in semcapa and not cp: semcapa[i]='a capa '+os.path.basename(cp0)+' não pôde ser lida (para webp: pip install pillow)' if cp0 else 'nenhuma capa encontrada (coluna capa do catálogo ou pasta assets/%s/capa/)'%i
+        sig=assinatura_capa(cp); sigf=f'assets/{i}/epub/.capa'
+        if os.path.exists(out) and not todas and os.path.getmtime(out)>=os.path.getmtime(f) and ler_assinatura(sigf)==sig: iguais.append(i); print(f'  = {i}: EPUB já atualizado (ignorado)'); continue
         try:
-            n=construir(f,out,info); novos.append(i); print(f'  ✓ {i}: EPUB gerado ({n} capítulo(s), {os.path.getsize(out)//1024} KB)')
+            n=construir(f,out,info); novos.append(i); print(f'  ✓ {i}: EPUB gerado ({n} capítulo(s), {os.path.getsize(out)//1024} KB{", com capa" if cp else ", SEM CAPA"})')
+            open(sigf,'w',encoding='utf-8').write(sig)
             if i in cat:
                 r=cat[i][0]; r[ix['epub']].value=out
                 if not r[ix['oneshot']].value: r[ix['oneshot']].value='sim' if n==1 else 'não'
@@ -147,3 +169,6 @@ if __name__=='__main__':
             if i not in [os.path.basename(os.path.dirname(f)) for f in htmls] and os.path.exists(f'assets/{i}/epub/{i}.epub'): r[ix['epub']].value=f'assets/{i}/epub/{i}.epub'
         validacoes(ws,[c.value for c in ws[1]]); wb.save('catalogo.xlsx')
     print(f'\nResumo: {len(novos)} gerado(s), {len(iguais)} já atualizado(s), {len(falhas)} com erro.')
+    if semcapa:
+        print(f'\nSem capa no EPUB ({len(semcapa)}):')
+        for i,m in semcapa.items(): print(f'  - {i}: {m}')
