@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
 <style>
-:root{--capa-ratio:2/3;--bg:#fdf3f7;--card:#fff;--ink:#2a0f24;--mut:#6e4a63;--acc:#d52d00;--on-acc:#fff;--sun:#ffc9a8;--teal:#a30262;--on-teal:#fff;--edge:#2a0f24;--sombra:#d162a4;--inp:#fff;--chip:#fff;--dots:rgba(163,2,98,.12);--faixa:linear-gradient(90deg,#d52d00,#ef7627,#ff9a56,#fff,#d162a4,#b55690,#a30262);--tam:19px;--pi:#fff1a6;--pi-t:#3a1a2e;--pi-fita:#ff9a56;color-scheme:light;
+:root{--capa-ratio:3/2;--bg:#fdf3f7;--card:#fff;--ink:#2a0f24;--mut:#6e4a63;--acc:#d52d00;--on-acc:#fff;--sun:#ffc9a8;--teal:#a30262;--on-teal:#fff;--edge:#2a0f24;--sombra:#d162a4;--inp:#fff;--chip:#fff;--dots:rgba(163,2,98,.12);--faixa:linear-gradient(90deg,#d52d00,#ef7627,#ff9a56,#fff,#d162a4,#b55690,#a30262);--tam:19px;--pi:#fff1a6;--pi-t:#3a1a2e;--pi-fita:#ff9a56;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 :root[data-theme="dark"]{--bg:#0a0618;--card:#150e2e;--ink:#ece6ff;--mut:#a99ccf;--acc:#b388ff;--on-acc:#0a0618;--sun:#4cc9f0;--teal:#ff5ccf;--on-teal:#0a0618;--edge:#5a3fb0;--sombra:#7c4dff;--inp:#0f0a24;--chip:#150e2e;--dots:rgba(179,136,255,.09);--faixa:linear-gradient(90deg,#4cc9f0,#7c4dff,#b388ff,#ff5ccf);--pi:#2b1f5c;--pi-t:#efe8ff;--pi-fita:#4cc9f0;color-scheme:dark}
 *{box-sizing:border-box}
@@ -57,7 +57,7 @@ option{background:var(--card);color:var(--ink)}
 .card{background:var(--card);border:2px solid var(--edge);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:5px 5px 0 var(--sombra);transition:transform .12s,box-shadow .12s}
 .card:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--sombra)}
 .capa{aspect-ratio:var(--capa-ratio);position:relative;overflow:hidden;display:grid;place-items:center;border-bottom:2px solid var(--edge);background:var(--c);color:#fff;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:5.5rem;line-height:1;text-shadow:3px 3px 0 rgba(0,0,0,.3)}
-.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .corpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .bdg{display:flex;flex-wrap:wrap;gap:6px}
 .bdg span{font-size:.75rem;font-weight:700;padding:1px 9px;border:1.5px solid var(--edge);border-radius:6px;background:var(--chip)}
@@ -160,7 +160,7 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <script>
 // ===== EDITA AQUI =====
 const MOSTRAR_TROPES=false; /* mude para true para mostrar os tropes (filtro, cartões e busca) */
-const ORDEM=["Oneshots","Concluídas","Mais lidas no AO3","Outras histórias"]; /* ordem dos blocos */
+const ORDEM=["Mais lidas do AO3","Concluídas","Fics maiores"]; /* ordem dos blocos */
 const SITE={nome:"Biblioteca Loquinha",sub:"Loquinha, Medveguillen e mais"};
 /* As fics vivem em catalogo.xlsx (folha "Fics"): abre o Excel, acrescenta uma linha e grava. Instruções na folha "Como usar". */
 const LQ="Loquinha (Lorena e Juquinha)",SHIPS=[LQ,"Medveguillen","Florina (Flora e Celina)"];
@@ -234,8 +234,8 @@ function sinopse(t){t=String(t||"").trim();if(t.length<=LIM_SIN)return `<p class
  return `<div class="sinw"><p class="sin"><span class="s-c">${esc(c)}…</span><span class="s-f" hidden>${esc(t)}</span></p><button type="button" class="vm" aria-expanded="false">Ver mais</button></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest(".vm");if(!b)return;const w=b.closest(".sinw"),aberto=b.getAttribute("aria-expanded")==="true";
  w.querySelector(".s-c").hidden=!aberto;w.querySelector(".s-f").hidden=aberto;b.setAttribute("aria-expanded",String(!aberto));b.textContent=aberto?"Ver mais":"Ver menos"});
-const bloco=o=>topLidas.has(o.id)?ORDEM[2]:o.oneshot?ORDEM[0]:/^conclu/i.test(o.status||"")?ORDEM[1]:ORDEM[3];
-function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>k===ORDEM[2]?((b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")):((VOTOS[b.id]||0)-(VOTOS[a.id]||0)||(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")))}))}
+const bloco=o=>topLidas.has(o.id)?ORDEM[0]:(o.oneshot||/^conclu/i.test(o.status||""))?ORDEM[1]:ORDEM[2];
+function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
 function blocos(l){return blocosBase(l)}
 function lista(){
  const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
