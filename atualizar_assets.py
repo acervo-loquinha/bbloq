@@ -37,15 +37,22 @@ ix={k:i for i,k in enumerate(h)}
 rows=[r for r in ws.iter_rows(min_row=2) if r[ix['id']].value]
 def validacoes(ws,h):
     """Refaz as listas suspensas (ship, fandom, classificação, status, mostrar, oneshot) com opções dentro da própria célula,
-    que funcionam no Excel, Google Sheets e LibreOffice. Podes escrever outro valor se quiseres (a lista é só sugestão)."""
+    que funcionam no Excel, Google Sheets e LibreOffice. Podes escrever outro valor se quiseres (a lista é só sugestão).
+    A coluna classif fica em formato Texto: sem isso o Excel transforma "+18" no número 18 e o site deixa de reconhecer a classificação."""
     from openpyxl.worksheet.datavalidation import DataValidation
     from openpyxl.utils import get_column_letter as L
     ws.data_validations.dataValidation=[]
-    listas={'mostrar':'sim,não','ship':'Loquinha (Lorena e Juquinha),Medveguillen,Juminha (Juma e Juquinha),Outro','fandom':'Loquinha,Medveguillen,Pantanal,Outro',
+    listas={'mostrar':'sim,não','ship':'Loquinha (Lorena e Juquinha),Medveguillen,Juminha (Juma e Juquinha),Florina (Flora e Celina),Outro','fandom':'Loquinha,Medveguillen,Pantanal,Vermelho Sangue,Outro',
             'classif':'Livre,+16,+18,Gatilho emocional','status':'Concluída,Em andamento','oneshot':'sim,não'}
     for nome,ops in listas.items():
         if nome in h:
             dv=DataValidation(type='list',formula1='"'+ops+'"',allow_blank=True,showErrorMessage=False); ws.add_data_validation(dv); c=L(h.index(nome)+1); dv.add(f'{c}2:{c}1000')
+    if 'classif' in h:
+        col=h.index('classif')+1
+        for r in range(2,max(ws.max_row,300)+1):
+            c=ws.cell(r,col)
+            if isinstance(c.value,(int,float)) and int(c.value) in (16,18): c.value='+%d'%int(c.value)
+            c.number_format='@'
 mudou=[];avisos=[]
 ext=lambda f:os.path.splitext(f)[1].lower()
 p=lambda *a:'/'.join(a)
