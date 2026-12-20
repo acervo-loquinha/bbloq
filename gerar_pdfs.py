@@ -25,25 +25,30 @@ VERT=(1200,1920)   # capa VERTICAL (proporção 1:1,6, a recomendada para Kindle
 def _tem_pil():
     try: import PIL; return True
     except ImportError: return False
+AVISO_VERT={}
 def capa_vertical(f):
-    """JPEG vertical (1200x1920) feito a partir da capa; None se não der (sem pillow ou formato que o pillow não abre).
-    Capa já vertical: é só ajustada ao quadro. Capa horizontal/quadrada: aparece inteira, centrada, sobre um fundo desfocado da própria imagem.
+    """JPEG vertical da capa para EPUB/PDF (nada da imagem é cortado), ou None se não der (e então AVISO_VERT[f] diz porquê).
+    Capa já vertical (proporção até 3:4): só é redimensionada, sem corte e sem faixas. Capa horizontal ou quadrada: aparece inteira,
+    centrada num quadro 1200x1920 (1:1,6, o formato do Kindle), sobre um fundo desfocado da própria imagem.
     Usa o original de capas_originais/ (guardado pelo padronizar_capas.py), se existir, porque a versão do site já foi cortada na horizontal."""
+    AVISO_VERT.pop(f,None); ext=os.path.splitext(f)[1].lower().strip('.')
+    if ext not in ('jpg','jpeg','png','webp','gif'): AVISO_VERT[f]='formato sem versão vertical (.%s): usei a capa como está'%ext; return None
+    try: from PIL import Image,ImageFilter,ImageEnhance,ImageOps; import io
+    except ImportError: AVISO_VERT[f]='pillow não instalado (pip install pillow): usei a capa como está, horizontal'; return None
     try:
-        from PIL import Image,ImageFilter,ImageEnhance,ImageOps; import io
-        if os.path.splitext(f)[1].lower().strip('.') not in ('jpg','jpeg','png','webp','gif'): return None
-        o=os.path.join('capas_originais',f); im=ImageOps.exif_transpose(Image.open(o if os.path.exists(o) else f)).convert('RGB')
-        W,H=VERT
-        if im.width/im.height<=0.75: out=ImageOps.fit(im,(W,H),Image.LANCZOS)
-        else:
+        o=os.path.join('capas_originais',f); tem=os.path.exists(o)
+        im=ImageOps.exif_transpose(Image.open(o if tem else f)).convert('RGB'); W,H=VERT
+        if not tem and im.size==(900,600): AVISO_VERT[f]='só existe a versão do site (900x600, já cortada): ponha o original em capas_originais/ para a capa vertical sair inteira'
+        if im.width/im.height<=0.75:                        # já vertical: cabe inteira, sem corte e sem faixas
+            k=min(W/im.width,H/im.height); out=im.resize((round(im.width*k),round(im.height*k)),Image.LANCZOS)
+        else:                                                # horizontal/quadrada: inteira sobre fundo desfocado
             out=ImageEnhance.Brightness(ImageOps.fit(im,(W,H),Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))).enhance(0.55)
-            w=W; h=round(im.height*W/im.width)
-            fr=im.resize((w,h),Image.LANCZOS); out.paste(fr,(0,(H-h)//2))
+            h=round(im.height*W/im.width); out.paste(im.resize((W,h),Image.LANCZOS),(0,(H-h)//2))
         b=io.BytesIO(); out.save(b,'JPEG',quality=90,optimize=True); return b.getvalue()
-    except Exception: return None
+    except Exception as e: AVISO_VERT[f]='não consegui montar a capa vertical (%s): usei a capa como está'%str(e)[:60]; return None
 def assinatura_capa(f):
     """Identifica o conteúdo da capa (não a data do ficheiro, que muda de computador para computador)."""
-    return hashlib.sha1(open(f,'rb').read()+b'|vertical-1200x1920-v1'+(b'|pil' if _tem_pil() else b'')).hexdigest()[:16] if f else 'nenhuma'
+    return hashlib.sha1(open(f,'rb').read()+b'|vertical-1200x1920-v2'+(b'|pil' if _tem_pil() else b'')).hexdigest()[:16] if f else 'nenhuma'
 def ler_assinatura(p): return open(p,encoding='utf-8').read().strip() if os.path.exists(p) else 'nenhuma'
 def html_com_capa(f,capa,tmp):
     """Cópia do HTML com a capa numa primeira página (a capa fica dentro do próprio PDF)."""
@@ -61,7 +66,8 @@ cands=[os.environ.get('CHROME')]+[shutil.which(x) for x in ('chrome','google-chr
 chrome=next((c for c in cands if c and os.path.exists(c)),None)
 if not chrome: sys.exit('Não encontrei o Chrome/Edge. Abre o HTML no navegador e usa Ctrl+P > Salvar como PDF.')
 todas='--todas' in sys.argv; so=[a for a in sys.argv[1:] if not a.startswith('--')]
-novos=[];iguais=[];falhas=[];semcapa={}
+novos=[];iguais=[];falhas=[];semcapa={};avisos_vert={}
+if not _tem_pil(): print('⚠ pillow não está instalado: as capas vão sair como estão no site (horizontais). Corre: pip install pillow\n')
 htmls=[f for f in sorted(glob.glob('assets/*/*.html')) if not os.path.basename(f).startswith('_pdf_') and (not so or os.path.basename(os.path.dirname(f)) in so)]
 capa_cat={}
 try:
@@ -93,9 +99,13 @@ for f in htmls:
         if os.path.exists(tmp): os.remove(tmp)
     if os.path.exists(out) and os.path.getmtime(out)>antes and os.path.getsize(out)>1000:
         open(sigf,'w',encoding='utf-8').write(sig)
+        if capa and AVISO_VERT.get(capa): print(f'     ⚠ {AVISO_VERT[capa]}'); avisos_vert[i]=AVISO_VERT[capa]
         novos.append(i); print(f'  ✓ {i}: PDF gerado ({os.path.getsize(out)//1024} KB{", com capa" if capa else ", SEM CAPA"}) → {out}')
     else: falhas.append(i); print(f'  ✗ {i}: não consegui gerar o PDF')
 print(f'\nResumo: {len(novos)} gerado(s), {len(iguais)} já atualizado(s), {len(falhas)} com erro.')
+if avisos_vert:
+    print(f'\nCapas que não ficaram bem na versão vertical ({len(avisos_vert)}):')
+    for i,m in avisos_vert.items(): print(f'  - {i}: {m}')
 if semcapa:
     print(f'\nSem capa no PDF ({len(semcapa)}):')
     for i,m in semcapa.items(): print(f'  - {i}: {m}')
