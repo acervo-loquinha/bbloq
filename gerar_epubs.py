@@ -5,6 +5,7 @@ Uso (terminal do VS Code, na pasta do projeto):
     python gerar_epubs.py              gera os EPUBs que faltam ou estão desatualizados
     python gerar_epubs.py --todas      refaz todos
                                        (também refaz sozinho o EPUB de uma fic cuja capa foi acrescentada ou trocada)
+    A capa do EPUB é VERTICAL (1200x1920, boa para Kindle), feita a partir da capa da fic; precisa do pillow.
     python gerar_epubs.py bones        só a(s) fic(s) indicada(s) pelo id
 
 Cria assets/<id>/epub/<id>.epub e preenche no catalogo.xlsx as colunas `epub` e `oneshot`
@@ -21,9 +22,29 @@ def achar_capa(i,c=''):
     cands+=sorted(glob.glob(f'assets/{i}/capa/*'))+sorted(glob.glob(f'assets/{i}/capa.*'))
     for f in cands:
         if os.path.isfile(f) and os.path.splitext(f)[1].lower().strip('.') in MIME_CAPA: return f
+VERT=(1200,1920)   # capa VERTICAL (proporção 1:1,6, a recomendada para Kindle) usada no EPUB e no PDF. No site a capa continua horizontal.
+def _tem_pil():
+    try: import PIL; return True
+    except ImportError: return False
+def capa_vertical(f):
+    """JPEG vertical (1200x1920) feito a partir da capa; None se não der (sem pillow ou formato que o pillow não abre).
+    Capa já vertical: é só ajustada ao quadro. Capa horizontal/quadrada: aparece inteira, centrada, sobre um fundo desfocado da própria imagem.
+    Usa o original de capas_originais/ (guardado pelo padronizar_capas.py), se existir, porque a versão do site já foi cortada na horizontal."""
+    try:
+        from PIL import Image,ImageFilter,ImageEnhance,ImageOps; import io
+        if os.path.splitext(f)[1].lower().strip('.') not in ('jpg','jpeg','png','webp','gif'): return None
+        o=os.path.join('capas_originais',f); im=ImageOps.exif_transpose(Image.open(o if os.path.exists(o) else f)).convert('RGB')
+        W,H=VERT
+        if im.width/im.height<=0.75: out=ImageOps.fit(im,(W,H),Image.LANCZOS)
+        else:
+            out=ImageEnhance.Brightness(ImageOps.fit(im,(W,H),Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))).enhance(0.55)
+            w=W; h=round(im.height*W/im.width)
+            fr=im.resize((w,h),Image.LANCZOS); out.paste(fr,(0,(H-h)//2))
+        b=io.BytesIO(); out.save(b,'JPEG',quality=90,optimize=True); return b.getvalue()
+    except Exception: return None
 def assinatura_capa(f):
     """Identifica o conteúdo da capa (não a data do ficheiro, que muda de computador para computador)."""
-    return hashlib.sha1(open(f,'rb').read()).hexdigest()[:16] if f else 'nenhuma'
+    return hashlib.sha1(open(f,'rb').read()+b'|vertical-1200x1920-v1'+(b'|pil' if _tem_pil() else b'')).hexdigest()[:16] if f else 'nenhuma'
 def ler_assinatura(p): return open(p,encoding='utf-8').read().strip() if os.path.exists(p) else 'nenhuma'
 try: from bs4 import BeautifulSoup
 except ImportError: sys.exit('Falta o BeautifulSoup: corre  pip install beautifulsoup4 lxml openpyxl')
@@ -94,6 +115,8 @@ def imagens(corpo,livro):
 def ler_capa_epub(f):
     """(nome, bytes, mime) da capa, ou None. O EPUB aceita jpg, png, gif e svg; capas em webp são convertidas para jpg (precisa do pillow)."""
     if not f: return None
+    v=capa_vertical(f)
+    if v: return ('cover.jpg',v,'image/jpeg')
     e=os.path.splitext(f)[1].lower().strip('.')
     if e in MIME: return ('cover.'+e.replace('jpeg','jpg'),open(f,'rb').read(),MIME[e])
     if e=='webp':
@@ -118,7 +141,7 @@ def construir(html_path,saida,info):
     for k,(f,t,_) in enumerate(arqs): man.append('<item id="p%d" href="%s" media-type="application/xhtml+xml"/>'%(k,f)); spine.append('<itemref idref="p%d"/>'%k)
     for n,_ in livro['imgs']: man.append('<item id="i-%s" href="images/%s" media-type="%s"/>'%(n.replace('.','-'),n,MIME[n.rsplit('.',1)[1]]))
     now=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    opf='<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="pt-BR"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:uuid:%s</dc:identifier><dc:title>%s</dc:title><dc:creator>%s</dc:creator><dc:language>pt-BR</dc:language>%s<meta property="dcterms:modified">%s</meta></metadata><manifest>%s</manifest><spine>%s</spine></package>'%(uid,esc(titulo),esc(autor),('<dc:description>%s</dc:description>'%esc(re.sub(r'<[^>]+>','',sinopse).strip())) if sinopse else '',now,''.join(man),''.join(spine))
+    opf='<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="pt-BR"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:uuid:%s</dc:identifier><dc:title>%s</dc:title><dc:creator>%s</dc:creator><dc:language>pt-BR</dc:language>%s<meta property="dcterms:modified">%s</meta></metadata><manifest>%s</manifest><spine>%s</spine></package>'%(uid,esc(titulo),esc(autor),(('<dc:description>%s</dc:description>'%esc(re.sub(r'<[^>]+>','',sinopse).strip())) if sinopse else '')+('<meta name="cover" content="cover-img"/>' if capa else ''),now,''.join(man),''.join(spine))
     nav=pagina(titulo,'<nav epub:type="toc" id="toc"><h1>Índice</h1><ol>%s</ol></nav>'%''.join('<li><a href="%s">%s</a></li>'%(f,esc(t)) for f,t,_ in arqs))
     os.makedirs(os.path.dirname(saida),exist_ok=True)
     with zipfile.ZipFile(saida,'w') as z:

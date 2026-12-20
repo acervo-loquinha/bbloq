@@ -7,7 +7,7 @@ Uso (terminal do VS Code, na pasta do projeto):
                                     (também refaz sozinho o PDF de uma fic cuja capa foi acrescentada ou trocada)
     python gerar_pdfs.py bones      só a(s) fic(s) indicada(s) pelo id
 
-Se a fic tem capa (coluna `capa` do catalogo.xlsx ou assets/<id>/capa/), ela entra como primeira página do PDF.
+Se a fic tem capa (coluna `capa` do catalogo.xlsx ou assets/<id>/capa/), ela entra como primeira página do PDF, em formato VERTICAL (1200x1920; precisa do pillow).
 Precisa do Google Chrome ou Edge instalado. No fim mostra o resumo e atualiza a coluna `pdf`
 do catalogo.xlsx (se o openpyxl estiver instalado; fecha o Excel antes).
 """
@@ -21,14 +21,35 @@ def achar_capa(i,c=''):
     cands+=sorted(glob.glob(f'assets/{i}/capa/*'))+sorted(glob.glob(f'assets/{i}/capa.*'))
     for f in cands:
         if os.path.isfile(f) and os.path.splitext(f)[1].lower().strip('.') in MIME_CAPA: return f
+VERT=(1200,1920)   # capa VERTICAL (proporção 1:1,6, a recomendada para Kindle) usada no EPUB e no PDF. No site a capa continua horizontal.
+def _tem_pil():
+    try: import PIL; return True
+    except ImportError: return False
+def capa_vertical(f):
+    """JPEG vertical (1200x1920) feito a partir da capa; None se não der (sem pillow ou formato que o pillow não abre).
+    Capa já vertical: é só ajustada ao quadro. Capa horizontal/quadrada: aparece inteira, centrada, sobre um fundo desfocado da própria imagem.
+    Usa o original de capas_originais/ (guardado pelo padronizar_capas.py), se existir, porque a versão do site já foi cortada na horizontal."""
+    try:
+        from PIL import Image,ImageFilter,ImageEnhance,ImageOps; import io
+        if os.path.splitext(f)[1].lower().strip('.') not in ('jpg','jpeg','png','webp','gif'): return None
+        o=os.path.join('capas_originais',f); im=ImageOps.exif_transpose(Image.open(o if os.path.exists(o) else f)).convert('RGB')
+        W,H=VERT
+        if im.width/im.height<=0.75: out=ImageOps.fit(im,(W,H),Image.LANCZOS)
+        else:
+            out=ImageEnhance.Brightness(ImageOps.fit(im,(W,H),Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))).enhance(0.55)
+            w=W; h=round(im.height*W/im.width)
+            fr=im.resize((w,h),Image.LANCZOS); out.paste(fr,(0,(H-h)//2))
+        b=io.BytesIO(); out.save(b,'JPEG',quality=90,optimize=True); return b.getvalue()
+    except Exception: return None
 def assinatura_capa(f):
     """Identifica o conteúdo da capa (não a data do ficheiro, que muda de computador para computador)."""
-    return hashlib.sha1(open(f,'rb').read()).hexdigest()[:16] if f else 'nenhuma'
+    return hashlib.sha1(open(f,'rb').read()+b'|vertical-1200x1920-v1'+(b'|pil' if _tem_pil() else b'')).hexdigest()[:16] if f else 'nenhuma'
 def ler_assinatura(p): return open(p,encoding='utf-8').read().strip() if os.path.exists(p) else 'nenhuma'
 def html_com_capa(f,capa,tmp):
     """Cópia do HTML com a capa numa primeira página (a capa fica dentro do próprio PDF)."""
     h=open(f,encoding='utf8',errors='ignore').read()
-    b64=base64.b64encode(open(capa,'rb').read()).decode(); mime=MIME_CAPA[os.path.splitext(capa)[1].lower().strip('.')]
+    v=capa_vertical(capa)
+    b64=base64.b64encode(v if v else open(capa,'rb').read()).decode(); mime='image/jpeg' if v else MIME_CAPA[os.path.splitext(capa)[1].lower().strip('.')]
     bloco='<div style="page-break-after:always;break-after:page;text-align:center;margin:0;padding:0"><img alt="Capa" src="data:%s;base64,%s" style="max-width:100%%;max-height:92vh;object-fit:contain"></div>'%(mime,b64)
     m=re.search(r'<body[^>]*>',h,re.I)
     open(tmp,'w',encoding='utf8').write(h[:m.end()]+bloco+h[m.end():] if m else bloco+h)
