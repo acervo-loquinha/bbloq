@@ -107,6 +107,12 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 .bdg .lei{background:var(--sun);color:#1c0a18}
 .capa.ok .ltr{visibility:hidden}
 .apelido{margin:-2px 0 2px;color:var(--mut);font-size:.85rem;font-style:italic}
+.capa .sg{position:absolute;top:8px;left:8px;z-index:1;width:40px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(10,6,24,.55);border:0;border-radius:99px;box-shadow:none;font-size:1.15rem;line-height:1;cursor:pointer;filter:grayscale(1) opacity(.8);text-shadow:none}
+.capa .sg:hover{transform:scale(1.1)}.capa .sg:active{transform:scale(.92)}
+.capa .sg[aria-pressed="true"],.capa .sg[aria-pressed="true"]:hover{background:var(--acc);filter:none}
+.bdg .novo{font:inherit;font-size:.75rem;font-weight:800;line-height:1.5;padding:1px 9px;border:1.5px solid var(--edge);border-radius:6px;background:#ffd23f;color:#2a0f24;cursor:pointer;box-shadow:none;min-height:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(92vw,420px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:.9rem;line-height:1.4;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.toast[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -208,9 +214,9 @@ const uniq=f=>[...new Set(OBRAS.flatMap(f).filter(Boolean))].sort((a,b)=>a.local
 
 function grupos(){
  const ch=(t,cls,l,atual)=>`<div class="grupo"><b>${t}</b>${[["","Todos"]].concat(l).map(([k,n])=>`<button class="chip ${cls}" type="button" aria-pressed="${k===atual}" data-k="${esc(k)}">${esc(n)}</button>`).join("")}</div>`;
- $("#gp").innerHTML=ch("Onde ler","cp",PL,plat)+ch("Casal","cs",ships().map(x=>[x,x]),ship)+ch("Tipo","ctp",TIPOS,tipoSel)+`<div class="grupo letras"><b>Começa por</b>${[""].concat("#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).map(k=>`<button class="chip cx" type="button" aria-pressed="${k===letra}" data-k="${k}"${k&&!OBRAS.some(o=>ini(o.titulo)===k)?" disabled":""}>${k||"Todas"}</button>`).join("")}</div>`+(MOSTRAR_TROPES?ch("Tropes","ct",uniq(o=>o.tropes).map(x=>[x,x]),trope):"");
+ $("#gp").innerHTML=ch("Onde ler","cp",PL,plat)+ch("Casal","cs",ships().map(x=>[x,x]),ship)+ch("Tipo","ctp",TIPOS,tipoSel)+ch("Acompanho","csg",[["sim","🔔 Só as que acompanho"]],segSel)+`<div class="grupo letras"><b>Começa por</b>${[""].concat("#ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")).map(k=>`<button class="chip cx" type="button" aria-pressed="${k===letra}" data-k="${k}"${k&&!OBRAS.some(o=>ini(o.titulo)===k)?" disabled":""}>${k||"Todas"}</button>`).join("")}</div>`+(MOSTRAR_TROPES?ch("Tropes","ct",uniq(o=>o.tropes).map(x=>[x,x]),trope):"");
  const lig=(c,f)=>document.querySelectorAll("."+c).forEach(b=>b.onclick=()=>{f(b.dataset.k);grupos();lista()});
- lig("cp",v=>plat=v);lig("cs",v=>ship=v);lig("ct",v=>trope=v);lig("cx",v=>letra=v);lig("ctp",v=>tipoSel=v);
+ lig("cp",v=>plat=v);lig("cs",v=>ship=v);lig("ct",v=>trope=v);lig("cx",v=>letra=v);lig("ctp",v=>tipoSel=v);lig("csg",v=>segSel=v);
  $("#dl").innerHTML=ships().map(x=>`<option value="${esc(x)}">`).join("")}
 
 /* ===== Votos nas fics (Supabase) =====
@@ -239,10 +245,26 @@ function sinopse(t){t=String(t||"").trim();if(t.length<=LIM_SIN)return `<p class
 document.addEventListener("click",e=>{const b=e.target.closest(".vm");if(!b)return;const w=b.closest(".sinw"),aberto=b.getAttribute("aria-expanded")==="true";
  w.querySelector(".s-c").hidden=!aberto;w.querySelector(".s-f").hidden=aberto;b.setAttribute("aria-expanded",String(!aberto));b.textContent=aberto?"Ver mais":"Ver menos"});
 const bloco=o=>topLidas.has(o.id)?ORDEM[0]:(o.oneshot||/^conclu/i.test(o.status||""))?ORDEM[1]:ORDEM[2];
-function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const m={};l.forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));return ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}))}
+/* ----- acompanhar fics (🔔): a lista fica guardada neste navegador; quando o catálogo passa a ter mais capítulos do que a pessoa já viu, aparece "capítulo novo" ----- */
+let SEG=st.get("seguindo",{}),segSel="";
+const seguindo=id=>Object.prototype.hasOwnProperty.call(SEG,id);
+const salvarSeg=()=>st.set("seguindo",SEG);
+const acompanhavel=o=>!o.oneshot&&!/^conclu/i.test(o.status||"");
+const novos=o=>seguindo(o.id)&&o.nCaps>0&&SEG[o.id]>0?Math.max(0,o.nCaps-SEG[o.id]):0;
+function iniciarSeg(){let m=0;OBRAS.forEach(o=>{if(seguindo(o.id)&&!(SEG[o.id]>0)&&o.nCaps>0){SEG[o.id]=o.nCaps;m=1}});if(m)salvarSeg()}
+function visto(id){const o=OBRAS.find(x=>x.id===id);if(o&&seguindo(id)&&o.nCaps>0&&SEG[id]!==o.nCaps){SEG[id]=o.nCaps;salvarSeg();lista()}}
+const sino=o=>{const s=seguindo(o.id);return s||acompanhavel(o)?`<button type="button" class="sg" data-id="${esc(o.id)}" aria-pressed="${s}" aria-label="${s?"Deixar de acompanhar esta fic":"Acompanhar esta fic: avisar no site quando sair capítulo novo"}" title="${s?"Você acompanha esta fic. Toque para deixar de acompanhar":"Acompanhar: mostra um aviso no site quando sair capítulo novo"}">🔔</button>`:""};
+function aviso(t){let e=$("#toast");if(!e){e=document.createElement("div");e.id="toast";e.className="toast";e.setAttribute("role","status");document.body.appendChild(e)}e.textContent=t;e.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>{e.hidden=true},5000)}
+document.addEventListener("click",e=>{
+ const g=e.target.closest(".sg");
+ if(g){const id=g.dataset.id,o=OBRAS.find(x=>x.id===id);if(!o)return;
+  if(seguindo(id)){delete SEG[id]}else{SEG[id]=o.nCaps>0?o.nCaps:0;if(!st.get("seg-explicado",false)){st.set("seg-explicado",true);aviso("🔔 Pronto! Quando sair capítulo novo, aparece um aviso aqui no site. A lista fica guardada neste navegador.")}}
+  salvarSeg();lista();return}
+ const n=e.target.closest(".novo");if(n)visto(n.dataset.id)});
+function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const nv=l.filter(o=>novos(o)>0),ids=new Set(nv.map(o=>o.id)),m={};l.filter(o=>!ids.has(o.id)).forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));const out=ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}));if(nv.length)out.unshift({t:"🔔 Capítulos novos nas fics que você acompanha",l:nv.sort((a,b)=>novos(b)-novos(a)||a.titulo.localeCompare(b.titulo,"pt"))});return out}
 function blocos(l){return blocosBase(l)}
 function lista(){
- const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!tipoSel||tipoDe(o)===tipoSel)&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
+ const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!tipoSel||tipoDe(o)===tipoSel)&&(!segSel||seguindo(o.id))&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
   sem([o.titulo,(o.apelidos||[]).join(" "),o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ")).includes(busca));
  $("#n").textContent=l.length+(l.length===1?" história encontrada":" histórias encontradas");
  const nf=new Intl.NumberFormat("pt-BR");
@@ -253,8 +275,8 @@ function lista(){
   if(o.pdf)bt.push(`<a class="btn" href="${esc(o.pdf)}" download>Baixar PDF</a>`);
   if(o.epub)bt.push(`<a class="btn" href="${esc(o.epub)}" download>Baixar EPUB</a>`);
   const cc=o.classif==="+18"?"a18":o.classif==="Gatilho emocional"?"gat":"";
-  return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span class="ltr" aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span>${rk?`<span class="rank" aria-label="Posição ${rk}">#${rk}</span>`:""}${amo(o.id)}</div>
-  <div class="corpo"><div class="bdg">${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.leituras>0?`<span class="lei" title="Leituras no AO3">👁 ${nf.format(o.leituras)} no AO3</span>`:""}</div>
+  return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span class="ltr" aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span>${rk?`<span class="rank" aria-label="Posição ${rk}">#${rk}</span>`:""}${amo(o.id)}${sino(o)}</div>
+  <div class="corpo"><div class="bdg">${novos(o)>0?`<button type="button" class="novo" data-id="${esc(o.id)}" title="Toque para marcar como visto">🆕 ${novos(o)} ${novos(o)===1?"capítulo novo":"capítulos novos"}</button>`:""}${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.nCaps>0?`<span class="cap" title="Capítulos disponíveis até agora">📖 ${o.nCaps} ${o.nCaps===1?"capítulo":"capítulos"}</span>`:""}${o.leituras>0?`<span class="lei" title="Leituras no AO3">👁 ${nf.format(o.leituras)} no AO3</span>`:""}</div>
   <h3>${esc(o.titulo)}</h3>${(o.apelidos||[]).length?`<p class="apelido">também chamada de ${o.apelidos.map(esc).join(" · ")}</p>`:""}${o.autor?`<p class="aut">por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
   ${sinopse(o.sinopse)}${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
   <div class="acoes">${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
@@ -266,7 +288,7 @@ function lista(){
 $("#q").oninput=e=>{busca=sem(e.target.value);lista()};
 $("#cl").onchange=e=>{cl=e.target.value;lista()};
 $("#es").onchange=e=>{es=e.target.value;lista()};
-$("#lp").onclick=()=>{busca=cl=es=plat=ship=trope=letra=tipoSel="";$("#q").value="";$("#cl").value="";$("#es").value="";grupos();lista()};
+$("#lp").onclick=()=>{busca=cl=es=plat=ship=trope=letra=tipoSel=segSel="";$("#q").value="";$("#cl").value="";$("#es").value="";grupos();lista()};
 
 // ----- formulário de envio -----
 $("#env").onclick=()=>{$("#cod").hidden=false;$("#cp").hidden=false;$("#cp").textContent="Copiar linha";$("#fm").reset();$("#err").textContent="";$("#fm").hidden=false;$("#ok").hidden=true;$("#dlg").showModal()};
@@ -346,7 +368,7 @@ async function ler(id,n){
  const o=OBRAS.find(x=>x.id===id);
  if(!o||!(o.leitura||(o.capitulos&&o.capitulos.length))){location.hash="inicio";return}
  if(o.classif==="+18"&&!idade()){$("#gate").showModal();$("#gs").onclick=()=>{idade(true);$("#gate").close();ler(id,n)};$("#gn").onclick=()=>{$("#gate").close();location.hash="inicio"};return}
- $("#home").hidden=true;const L=$("#leitor");L.hidden=false;
+ visto(id);$("#home").hidden=true;const L=$("#leitor");L.hidden=false;
  L.innerHTML='<div class="leit"><p class="mut" style="padding-top:30px">Carregando…</p></div>';scrollTo(0,0);
  let caps;
  try{caps=await capitulos(o)}catch(e){L.innerHTML='<div class="leit"><div class="barra"><a class="btn" href="#inicio">← Acervo</a></div><p>Não consegui abrir esta fic. O ficheiro tem de estar publicado no GitHub Pages (ou num servidor local, como o Live Server do VS Code).</p></div>';return}
@@ -369,7 +391,7 @@ async function ler(id,n){
 addEventListener("scroll",atualizar,{passive:true});addEventListener("resize",atualizar);
 addEventListener("hashchange",rota);
 $("#q").placeholder=MOSTRAR_TROPES?"Buscar título, apelido, autora ou tropes":"Buscar título, apelido ou autora";
-carregar().then(()=>{grupos();lista();rota()});
+carregar().then(()=>{iniciarSeg();grupos();lista();rota()});
 </script>
 </body>
 </html>
