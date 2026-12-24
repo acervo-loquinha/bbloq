@@ -29,11 +29,20 @@ PAUSA = 1.2      # segundos entre e-mails (o Gmail limita envios muito rápidos)
 MAX_PADRAO = 400  # o Gmail comum aceita cerca de 500 e-mails por dia
 
 
+def achar_config():
+    """Procura o supabase.local.json: primeiro FORA da pasta do projeto (mais seguro, o GitDoc não alcança), depois dentro dela."""
+    aqui=os.getcwd(); acima=os.path.dirname(aqui)
+    for c in (os.path.join(acima,'supabase.local.json'),os.path.join(aqui,'supabase.local.json'),
+              os.path.join(aqui,'supabase.local','supabase.local.json'),os.path.join(acima,'supabase.local','supabase.local.json')):
+        if os.path.isfile(c): return c
+
+
 def carregar_config():
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
-    if not os.path.exists('supabase.local.json'):
-        sys.exit('Falta o supabase.local.json na pasta do projeto (ver LEIAME-AVISOS.md).')
-    c = json.load(open('supabase.local.json', encoding='utf-8'))
+    f = achar_config()
+    if not f:
+        sys.exit('Não achei o supabase.local.json (procurei na pasta acima do projeto e na pasta do projeto). Ver LEIAME-AVISOS.md.')
+    c = json.load(open(f, encoding='utf-8'))
     for k in ('url', 'service_key', 'gmail_user', 'gmail_app_password', 'site_url'):
         if not str(c.get(k, '')).strip():
             sys.exit(f'Falta "{k}" no supabase.local.json (ver LEIAME-AVISOS.md).')
