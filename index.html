@@ -113,6 +113,9 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 .bdg .novo{font:inherit;font-size:.75rem;font-weight:800;line-height:1.5;padding:1px 9px;border:1.5px solid var(--edge);border-radius:6px;background:#ffd23f;color:#2a0f24;cursor:pointer;box-shadow:none;min-height:0}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(92vw,420px);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:.9rem;line-height:1.4;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .toast[hidden]{display:none}
+label.chk{flex-direction:row;align-items:flex-start;gap:8px;font-weight:500;font-size:.85rem;line-height:1.4}
+label.chk input{flex:none;width:auto;margin-top:3px}
+#eerr{color:var(--acc);min-height:1.3em;margin:0 0 6px;font-size:.88rem}
 </style>
 </head>
 <body>
@@ -160,6 +163,14 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 <textarea id="cod" readonly aria-label="Linha para o catálogo"></textarea>
 <div class="fim" style="margin-top:10px"><button type="button" id="cp">Copiar linha</button><button type="button" id="fe" class="grad">Fechar</button></div></div>
 </div></dialog>
+<dialog id="dem"><div class="mod">
+<h2>Avisar por e-mail?</h2><p class="mut" id="demf"></p>
+<form id="fem" novalidate>
+<label>O seu e-mail<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="voce@exemplo.com"></label>
+<label class="chk"><input type="checkbox" name="ok"><span>Quero receber um e-mail quando sair capítulo novo das fics que acompanho. Usamos o seu e-mail só para isso. Na primeira vez você confirma por e-mail, e todo e-mail tem um link para cancelar.</span></label>
+<p id="eerr" role="alert"></p>
+<div class="fim"><button type="button" id="dsite">Só no site</button><button type="submit" class="grad">Receber por e-mail</button></div>
+</form></div></dialog>
 <dialog id="gate"><div class="mod"><h2>Conteúdo +18</h2><p class="mut">Esta história tem conteúdo adulto. Confirmas que tens 18 anos ou mais?</p>
 <div class="fim"><button type="button" id="gn">Voltar</button><button type="button" id="gs" class="grad">Tenho 18 anos ou mais</button></div></div></dialog>
 
@@ -254,13 +265,33 @@ const novos=o=>seguindo(o.id)&&o.nCaps>0&&SEG[o.id]>0?Math.max(0,o.nCaps-SEG[o.i
 function iniciarSeg(){let m=0;OBRAS.forEach(o=>{if(seguindo(o.id)&&!(SEG[o.id]>0)&&o.nCaps>0){SEG[o.id]=o.nCaps;m=1}});if(m)salvarSeg()}
 function visto(id){const o=OBRAS.find(x=>x.id===id);if(o&&seguindo(id)&&o.nCaps>0&&SEG[id]!==o.nCaps){SEG[id]=o.nCaps;salvarSeg();lista()}}
 const sino=o=>{const s=seguindo(o.id);return s||acompanhavel(o)?`<button type="button" class="sg" data-id="${esc(o.id)}" aria-pressed="${s}" aria-label="${s?"Deixar de acompanhar esta fic":"Acompanhar esta fic: avisar no site quando sair capítulo novo"}" title="${s?"Você acompanha esta fic. Toque para deixar de acompanhar":"Acompanhar: mostra um aviso no site quando sair capítulo novo"}">🔔</button>`:""};
-function aviso(t){let e=$("#toast");if(!e){e=document.createElement("div");e.id="toast";e.className="toast";e.setAttribute("role","status");document.body.appendChild(e)}e.textContent=t;e.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>{e.hidden=true},5000)}
+function aviso(t,ms){let e=$("#toast");if(!e){e=document.createElement("div");e.id="toast";e.className="toast";e.setAttribute("role","status");document.body.appendChild(e)}e.textContent=t;e.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>{e.hidden=true},ms||5000)}
 document.addEventListener("click",e=>{
  const g=e.target.closest(".sg");
  if(g){const id=g.dataset.id,o=OBRAS.find(x=>x.id===id);if(!o)return;
-  if(seguindo(id)){delete SEG[id]}else{SEG[id]=o.nCaps>0?o.nCaps:0;if(!st.get("seg-explicado",false)){st.set("seg-explicado",true);aviso("🔔 Pronto! Quando sair capítulo novo, aparece um aviso aqui no site. A lista fica guardada neste navegador.")}}
-  salvarSeg();lista();return}
- const n=e.target.closest(".novo");if(n)visto(n.dataset.id)});
+  let pedir=null;
+  if(seguindo(id)){delete SEG[id];if(st.get("aviso-email",""))aviso("Aviso no site desligado. Para parar os e-mails desta fic, use o link no fim do e-mail.",7000)}
+  else{SEG[id]=o.nCaps>0?o.nCaps:0;pedir=o;if(!st.get("seg-explicado",false)&&(!VOTOS_ON()||st.get("aviso-email-nao",false))){st.set("seg-explicado",true);aviso("🔔 Pronto! Quando sair capítulo novo, aparece um aviso aqui no site. A lista fica guardada neste navegador.")}}
+  salvarSeg();lista();if(pedir)pedirEmail(pedir);return}
+  const n=e.target.closest(".novo");if(n)visto(n.dataset.id)});
+/* ----- aviso por e-mail (opcional): o cadastro vai para o Supabase; os e-mails saem quando a administradora corre o avisar_atualizacoes.py ----- */
+let FICEM=null;
+function pedirEmail(o){if(!VOTOS_ON())return;const e=st.get("aviso-email","");if(e){assinarEmail(e,o,true);return}if(st.get("aviso-email-nao",false))return;
+ FICEM=o;$("#demf").textContent='Quer também receber um e-mail quando "'+o.titulo+'" tiver capítulo novo? É opcional: o aviso aqui no site já está ligado.';$("#eerr").textContent="";$("#fem").reset();$("#dem").showModal()}
+async function assinarEmail(email,o,silencioso){
+ try{await rpc("assinar",{p:{email,fic_id:o.id,caps:o.nCaps>0?o.nCaps:null,consentimento:true}});st.set("aviso-email",email);if(silencioso)aviso("📧 Também vamos avisar por e-mail.");return true}
+ catch(x){if(silencioso)aviso("Não consegui ativar o aviso por e-mail agora. O aviso no site continua ligado.");return false}}
+$("#fem").onsubmit=async ev=>{ev.preventDefault();const f=ev.target,email=f.email.value.trim().toLowerCase();
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$("#eerr").textContent="Confira o e-mail.";return}
+ if(!f.ok.checked){$("#eerr").textContent="Marque a caixa para aceitar receber os e-mails.";return}
+ const b=f.querySelector("[type=submit]");b.disabled=true;const ok=await assinarEmail(email,FICEM,false);b.disabled=false;
+ if(!ok){$("#eerr").textContent="Não consegui enviar agora. Tente de novo mais tarde.";return}
+ $("#dem").close();aviso("📧 Pronto! Vamos mandar um e-mail para você confirmar. Se não chegar, olhe o spam.",9000)};
+$("#dsite").onclick=()=>{st.set("aviso-email-nao",true);$("#dem").close()};
+async function acaoEmail(tipo,token,fic){
+ try{const r=await rpc(tipo,tipo==="confirmar"?{p_token:token}:{p_token:token,p_fic:fic||null});
+  aviso(r!==true?"Esse link não vale mais (já foi usado ou o cadastro foi removido).":tipo==="confirmar"?"✅ E-mail confirmado! Você vai receber os avisos de capítulo novo.":fic?"Pronto: você não vai mais receber e-mails desta fic.":"Pronto: você não vai mais receber e-mails da Biblioteca Loquinha.",9000)}
+ catch(x){aviso("Não consegui concluir agora. Tente abrir o link de novo mais tarde.",9000)}}
 function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const nv=l.filter(o=>novos(o)>0),ids=new Set(nv.map(o=>o.id)),m={};l.filter(o=>!ids.has(o.id)).forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));const out=ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}));if(nv.length)out.unshift({t:"🔔 Capítulos novos nas fics que você acompanha",l:nv.sort((a,b)=>novos(b)-novos(a)||a.titulo.localeCompare(b.titulo,"pt"))});return out}
 function blocos(l){return blocosBase(l)}
 function lista(){
@@ -321,6 +352,8 @@ $("#cp").onclick=async()=>{const t=$("#cod");try{await navigator.clipboard.write
 let AGE=false;const idade=v=>{if(v)AGE=true;try{if(v)sessionStorage.setItem("i","1");return AGE||sessionStorage.getItem("i")==="1"}catch(e){return AGE}};
 function rota(){
  const h=(()=>{try{return decodeURIComponent(location.hash.slice(1)).normalize("NFC")}catch(e){return location.hash.slice(1)}})(),r0=h.startsWith("ler-")?h.slice(4):"",o0=OBRAS.filter(x=>r0===x.id.normalize("NFC")||(r0.startsWith(x.id.normalize("NFC")+"-")&&/^\d+$/.test(r0.slice(x.id.normalize("NFC").length+1)))).sort((x,y)=>y.id.length-x.id.length)[0],m=o0?[0,o0.id,r0===o0.id?"":r0.slice(o0.id.length+1)]:(r0?[0,r0,""]:null);
+ const ac=/^(confirmar|cancelar)-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:~(.+))?$/i.exec(h);
+ if(ac){acaoEmail(ac[1].toLowerCase(),ac[2],ac[3]);history.replaceState(null,"",location.pathname+location.search);$("#home").hidden=false;$("#leitor").hidden=true;return}
  if(!m){$("#home").hidden=false;$("#leitor").hidden=true;return}
  ler(m[1],+(m[2]||1))}
 function ao3(d){
