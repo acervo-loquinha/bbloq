@@ -105,9 +105,9 @@ def capitulos(s):
             cl=e.get('class') or []
             if 'meta' in cl and 'group' in cl: break
             if e.name=='div' and 'userstuff' in cl and not corpo: corpo=e.decode_contents()
-            elif 'meta' in cl and (e.get('id') or '').startswith('endnotes'): ff+=nota('Nota final da autora',bq(e,'Chapter End Notes'),'fim')
-        a=(nota('Nota da autora (sobre a fic)',ini) if i==0 else '')+nota('Resumo do capítulo',bq(meta,'Chapter Summary'))+nota('Nota da autora',bq(meta,'Chapter Notes'))
-        if i==len(hs)-1: ff+=nota('Nota final da autora (sobre a fic)',fim,'fim')
+            elif 'meta' in cl and (e.get('id') or '').startswith('endnotes'): ff+=nota('Nota final de quem escreve',bq(e,'Chapter End Notes'),'fim')
+        a=(nota('Nota de quem escreve (sobre a fic)',ini) if i==0 else '')+nota('Resumo do capítulo',bq(meta,'Chapter Summary'))+nota('Nota de quem escreve',bq(meta,'Chapter Notes'))
+        if i==len(hs)-1: ff+=nota('Nota final de quem escreve (sobre a fic)',fim,'fim')
         t=re.sub(r'^Chapter\s*(\d+)\s*:?\s*',lambda m:'Capítulo %s%s'%(m[1],': ' if ':' in m[0] else ''),re.sub(r'\s+',' ',h.get_text()).strip())
         out.append((t,a+corpo+ff))
     return out
@@ -136,11 +136,11 @@ def ler_capa_epub(f):
         except Exception: return None
 def construir(html_path,saida,info):
     s=BeautifulSoup(open(html_path,encoding='utf8',errors='ignore').read(),PARSER); mh=meta_html(s)
-    titulo=info.get('titulo') or mh['titulo'] or 'Fic'; autor=info.get('autora') or mh['autor'] or 'Autora'
+    titulo=info.get('titulo') or mh['titulo'] or 'Fic'; autor=info.get('autora') or mh['autor'] or 'Autoria não informada'
     caps=capitulos(s); livro={'imgs':[]}; arqs=[]; 
     sinopse=''; p=[x for x in s.find_all('p') if x.get_text(strip=True)=='Summary']
     if p and p[0].find_next_sibling() is not None and p[0].find_next_sibling().name=='blockquote': sinopse=p[0].find_next_sibling().decode_contents()
-    inf='<h1>%s</h1><div class="info"><p><b>Autora:</b> %s</p>%s%s</div>'%(esc(titulo),esc(autor),('<p><b>Casal:</b> %s</p>'%esc(info['ship'])) if info.get('ship') else '',('<h2>Resumo</h2>'+sinopse) if sinopse else '')
+    inf='<h1>%s</h1><div class="info"><p><b>Escrito por:</b> %s</p>%s%s</div>'%(esc(titulo),esc(autor),('<p><b>Casal:</b> %s</p>'%esc(info['ship'])) if info.get('ship') else '',('<h2>Resumo</h2>'+sinopse) if sinopse else '')
     arqs.append(('info.xhtml','Informações',inf))
     for n,(t,c) in enumerate(caps,1): arqs.append((f'cap{n:03d}.xhtml',t,'<h1>%s</h1>%s'%(esc(t),imagens(c,livro))))
     capa=ler_capa_epub(achar_capa(info['id'],info.get('capa')))
