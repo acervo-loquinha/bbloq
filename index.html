@@ -116,6 +116,23 @@ legend{font-weight:700;font-size:.88rem;padding:0 6px}
 label.chk{flex-direction:row;align-items:flex-start;gap:8px;font-weight:500;font-size:.85rem;line-height:1.4}
 label.chk input{flex:none;width:auto;margin-top:3px}
 #eerr{color:var(--acc);min-height:1.3em;margin:0 0 6px;font-size:.88rem}
+.bdg .dt{background:var(--sun);color:#1c0a18}.bloco.recente{border-bottom-color:var(--acc)}
+/* telemóvel: 2 fics por linha (abaixo de 340px de largura volta a 1 por linha) */
+@media (max-width:640px){
+ .grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .card{box-shadow:3px 3px 0 var(--sombra);border-radius:12px}
+ .capa{font-size:3.4rem}
+ .corpo{padding:9px 10px 11px;gap:4px}
+ .card h3{font-size:1rem;overflow-wrap:anywhere}
+ .aut,.casal,.apelido{font-size:.76rem;overflow-wrap:anywhere}
+ .bdg{gap:4px}.bdg span,.bdg button{font-size:.64rem;padding:1px 6px}
+ .sin,.sinw .sin{font-size:.8rem;line-height:1.35}
+ .acoes{gap:6px;margin-top:6px}.acoes .btn,.acoes button{flex:1 1 100%;text-align:center;font-size:.74rem;padding:6px 8px;box-shadow:2px 2px 0 var(--sombra)}
+ .acoes a[download]{flex:1 1 calc(50% - 3px);padding:6px 4px}
+ .capa .amo{top:6px;right:6px;padding:3px 8px;font-size:.72rem}.capa .rank{top:6px;left:6px;font-size:.72rem;padding:3px 8px}
+ .bloco{font-size:1.05rem;margin-top:16px}
+}
+@media (max-width:339px){.grade{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -185,15 +202,24 @@ const LQ="Loquinha (Lorena e Juquinha)",SHIPS=[LQ,"Medveguillen","Florina (Flora
 let OBRAS=[];
 const T=v=>String(v==null?"":v).trim();
 let COLS_CAT=[];
+/* só aceita endereços completos (https://…) ou caminhos assets/…; texto solto como "Abrir fic" não vira botão, em vez de dar 404 */
+const LK=(v,local)=>{v=T(v);return /^https?:\/\//i.test(v)||(local&&/^assets\//.test(v))?v:""};
+/* datas: aceita "2026-12-20", "20/12/2026", data do Excel (número) ou Date; devolve "AAAA-MM-DD" ou "" */
+const DT=v=>{if(v===null||v===undefined||v==="")return"";let d;
+ if(v instanceof Date)d=v;else if(typeof v==="number"||/^\d{5}(\.\d+)?$/.test(String(v).trim()))d=new Date(Math.round((Number(v)-25569)*864e5));
+ else{const t=String(v).trim(),m=t.match(/^(\d{4})-(\d{2})-(\d{2})/)||t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(!m)return"";return /^\d{4}/.test(t)?`${m[1]}-${m[2]}-${m[3]}`:`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}
+ return isNaN(d)?"":d.toISOString().slice(0,10)};
+const fmtData=d=>d?d.split("-").reverse().join("/"):"";
+const TOP_RECENTES=8; /* quantas fics aparecem no bloco "Atualizadas recentemente" */
 async function carregar(){
  try{
   const r=await fetch("catalogo.xlsx?v="+Date.now());if(!r.ok)throw 0;
   const wb=XLSX.read(await r.arrayBuffer(),{type:"array"});
   COLS_CAT=(XLSX.utils.sheet_to_json(wb.Sheets["Fics"],{header:1})[0]||[]).map(c=>String(c==null?"":c).trim());
   OBRAS=XLSX.utils.sheet_to_json(wb.Sheets["Fics"],{defval:""}).filter(x=>T(x.titulo)&&T(x.mostrar).toLowerCase()!=="não"&&T(x.mostrar).toLowerCase()!=="nao").map(x=>({
-   id:T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"),titulo:T(x.titulo),autor:T(x.autora),perfil:T(x.perfil_autora),ship:T(x.ship),fandom:T(x.fandom),
+   id:T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"),titulo:T(x.titulo),autor:T(x.autora),perfil:LK(x.perfil_autora),ship:T(x.ship),fandom:T(x.fandom),
    classif:T(x.classif),status:T(x.status),tropes:T(x.tropes).split(/[,;]/).map(t=>t.trim()).filter(Boolean),cor:T(x.cor)||"#a30262",capa:T(x.capa)||"assets/"+(T(x.id)||T(x.titulo).toLowerCase().replace(/[^a-z0-9]+/g,"-"))+"/capa.jpg",sinopse:T(x.sinopse),
-   site:T(x.site),wattpad:T(x.wattpad),ao3:T(x.ao3),pdf:T(x.pdf),epub:T(x.epub),oneshot:/^s/i.test(T(x.oneshot)),nCaps:Number(String(x.capitulos||"").replace(/\D/g,""))||0,tipo:T(x.tipo),apelidos:T(x.apelido).split(/[;|]/).map(t=>t.trim()).filter(Boolean),leituras:Number(String(x.leituras_ao3||"").replace(/\D/g,""))||0,
+   site:LK(x.site,1),wattpad:LK(x.wattpad),ao3:LK(x.ao3),atualizado:DT(x.atualizado_em)||[DT(x.atualizado_ao3),DT(x.atualizado_wattpad)].sort().pop()||"",pdf:T(x.pdf),epub:T(x.epub),oneshot:/^s/i.test(T(x.oneshot)),nCaps:Number(String(x.capitulos||"").replace(/\D/g,""))||0,tipo:T(x.tipo),apelidos:T(x.apelido).split(/[;|]/).map(t=>t.trim()).filter(Boolean),leituras:Number(String(x.leituras_ao3||"").replace(/\D/g,""))||0,
    leitura:T(x.arquivo_html)?{arquivo:T(x.arquivo_html),divisor:"h2",ignorar:["preface","afterword"]}:null}))
  }catch(e){document.querySelector("#n").textContent="Não consegui abrir o catalogo.xlsx. Usa o Live Server do VS Code ou publica no GitHub Pages."}
  EXTRA.forEach(o=>OBRAS.push(o));await carregarVotos()}
@@ -293,7 +319,10 @@ async function acaoEmail(tipo,token,fic){
   aviso(r!==true?"Esse link não vale mais (já foi usado ou o cadastro foi removido).":tipo==="confirmar"?"✅ E-mail confirmado! Você vai receber os avisos de capítulo novo.":fic?"Pronto: você não vai mais receber e-mails desta fic.":"Pronto: você não vai mais receber e-mails da Biblioteca Loquinha.",9000)}
  catch(x){aviso("Não consegui concluir agora. Tente abrir o link de novo mais tarde.",9000)}}
 function blocosBase(l){topLidas=new Set(OBRAS.filter(o=>(o.leituras||0)>0).sort((a,b)=>b.leituras-a.leituras).slice(0,TOP_LIDAS).map(o=>o.id));const nv=l.filter(o=>novos(o)>0),ids=new Set(nv.map(o=>o.id)),m={};l.filter(o=>!ids.has(o.id)).forEach(o=>(m[bloco(o)]=m[bloco(o)]||[]).push(o));const out=ORDEM.filter(k=>m[k]).map(k=>({t:k,l:m[k].sort((a,b)=>(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt"))}));if(nv.length)out.unshift({t:"🔔 Capítulos novos nas fics que você acompanha",l:nv.sort((a,b)=>novos(b)-novos(a)||a.titulo.localeCompare(b.titulo,"pt"))});return out}
-function blocos(l){return blocosBase(l)}
+function blocos(l){const out=blocosBase(l);
+ const rec=l.filter(o=>o.atualizado).sort((a,b)=>b.atualizado.localeCompare(a.atualizado)||(b.leituras||0)-(a.leituras||0)||a.titulo.localeCompare(b.titulo,"pt")).slice(0,TOP_RECENTES);
+ if(rec.length&&l.length>TOP_RECENTES)out.unshift({t:"🕒 Atualizadas recentemente",l:rec,r:1});
+ return out}
 function lista(){
  const l=OBRAS.filter(o=>(!plat||(plat==="aqui"?(o.leitura||(o.capitulos&&o.capitulos.length)):o[plat]))&&(!ship||o.ship===ship)&&(!tipoSel||tipoDe(o)===tipoSel)&&(!segSel||seguindo(o.id))&&(!letra||ini(o.titulo)===letra)&&(!trope||o.tropes.includes(trope))&&(!cl||o.classif===cl)&&(!es||o.status===es)&&
   sem([o.titulo,(o.apelidos||[]).join(" "),o.autor,o.ship,o.fandom,MOSTRAR_TROPES?o.tropes.join(" "):""].join(" ")).includes(busca));
@@ -307,11 +336,11 @@ function lista(){
   if(o.epub)bt.push(`<a class="btn" href="${esc(o.epub)}" download>Baixar EPUB</a>`);
   const cc=o.classif==="+18"?"a18":o.classif==="Gatilho emocional"?"gat":"";
   return `<article class="card"><div class="capa" style="--c:${esc(o.cor||"#8b5cf6")}">${o.capa?`<img src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}" loading="lazy">`:""}<span class="ltr" aria-hidden="true">${esc((o.titulo||"?").trim().charAt(0).toUpperCase())}</span>${rk?`<span class="rank" aria-label="Posição ${rk}">#${rk}</span>`:""}${amo(o.id)}${sino(o)}</div>
-  <div class="corpo"><div class="bdg">${novos(o)>0?`<button type="button" class="novo" data-id="${esc(o.id)}" title="Toque para marcar como visto">🆕 ${novos(o)} ${novos(o)===1?"capítulo novo":"capítulos novos"}</button>`:""}${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.nCaps>0?`<span class="cap" title="Capítulos disponíveis até agora">📖 ${o.nCaps} ${o.nCaps===1?"capítulo":"capítulos"}</span>`:""}${o.leituras>0?`<span class="lei" title="Leituras no AO3">👁 ${nf.format(o.leituras)} no AO3</span>`:""}</div>
+  <div class="corpo"><div class="bdg">${novos(o)>0?`<button type="button" class="novo" data-id="${esc(o.id)}" title="Toque para marcar como visto">🆕 ${novos(o)} ${novos(o)===1?"capítulo novo":"capítulos novos"}</button>`:""}${o.classif?`<span class="${cc}">${esc(o.classif)}</span>`:""}${o.status?`<span>${esc(o.status)}</span>`:""}${o.nCaps>0?`<span class="cap" title="Capítulos disponíveis até agora">📖 ${o.nCaps} ${o.nCaps===1?"capítulo":"capítulos"}</span>`:""}${o.atualizado?`<span class="dt" title="Última atualização no AO3/Wattpad">🕒 ${fmtData(o.atualizado)}</span>`:""}${o.leituras>0?`<span class="lei" title="Leituras no AO3">👁 ${nf.format(o.leituras)} no AO3</span>`:""}</div>
   <h3>${esc(o.titulo)}</h3>${(o.apelidos||[]).length?`<p class="apelido">também chamada de ${o.apelidos.map(esc).join(" · ")}</p>`:""}${o.autor?`<p class="aut">escrito por ${o.perfil&&okUrl(o.perfil)?`<a href="${esc(o.perfil)}" target="_blank" rel="noopener noreferrer">${esc(o.autor)}</a>`:esc(o.autor)}</p>`:""}${o.ship?`<p class="casal">${esc(o.ship)}</p>`:""}
   ${sinopse(o.sinopse)}${MOSTRAR_TROPES&&o.tropes.length?`<div class="trp">${o.tropes.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
   <div class="acoes">${bt.join("")}${o.minha?`<button type="button" class="rm" data-id="${esc(o.id)}">Remover</button>`:""}</div></div></article>`};
- $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco${b.q?" querido":""}">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map((o,i)=>cartao(o,b.q?i+1:0)).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
+ $("#grade").innerHTML=l.length?blocos(l).map(b=>`<h2 class="bloco${b.q?" querido":""}${b.r?" recente":""}">${esc(b.t)}<small>${b.l.length}</small></h2>`+b.l.map((o,i)=>cartao(o,b.q?i+1:0)).join("")).join(""):'<p class="vazio">Nenhuma história com estes filtros.</p>';
  document.querySelectorAll(".capa img").forEach(i=>i.addEventListener("error",()=>{const m=i.src.match(/capa\.(jpg|png|webp|svg|gif|avif|jpeg)$/);const nx=m&&{jpg:"png",png:"webp",webp:"svg",svg:"gif",gif:"avif",avif:"jpeg"}[m[1]];if(nx)i.src=i.src.replace(/capa\.\w+$/,"capa."+nx);else i.remove()}));
  document.querySelectorAll(".capa img").forEach(i=>{const ok=()=>i.closest(".capa").classList.add("ok");i.addEventListener("load",ok);if(i.complete&&i.naturalWidth)ok()});
  document.querySelectorAll(".rm").forEach(b=>b.onclick=()=>{const i=b.dataset.id;OBRAS.splice(OBRAS.findIndex(o=>o.id===i),1);EXTRA=EXTRA.filter(o=>o.id!==i);st.set("acervo-extras",EXTRA);grupos();lista()})}
